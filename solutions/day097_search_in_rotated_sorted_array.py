@@ -132,3 +132,146 @@ class Solution:
 
     def search(self, nums: List[int], target: int) -> int:
         return search_rotated_sorted_one_pass(nums, target)
+
+
+
+# ─── 2. Pivot-Finding Two-Pass Search & Duplicates Solver (LeetCode 81) ───────
+
+
+def find_rotation_pivot(nums: List[int]) -> int:
+    """
+    Finds the index of the minimum element (the rotation pivot) in O(log n) time.
+
+    In a rotated sorted array of distinct values:
+      - If nums[mid] > nums[hi], the minimum must lie strictly to the right of mid.
+      - Otherwise, the minimum lies at mid or to the left of mid.
+
+    Args:
+        nums: Rotated sorted list of distinct integers.
+
+    Returns:
+        Index of the smallest element (0 if unrotated).
+    """
+    if not isinstance(nums, list):
+        raise TypeError(f"nums must be a list, got {type(nums).__name__}")
+    if not nums:
+        raise ValueError("Cannot find pivot in an empty list")
+    for idx, val in enumerate(nums):
+        if not isinstance(val, int) or isinstance(val, bool):
+            raise TypeError(f"Element at index {idx} must be an integer, got {type(val).__name__}")
+
+    lo, hi = 0, len(nums) - 1
+    while lo < hi:
+        mid = lo + (hi - lo) // 2
+        if nums[mid] > nums[hi]:
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
+
+
+def binary_search_range(nums: List[int], target: int, lo: int, hi: int) -> int:
+    """Standard binary search within [lo, hi] inclusive. Returns index or -1."""
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if nums[mid] == target:
+            return mid
+        elif nums[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+
+def search_rotated_two_pass(nums: List[int], target: int) -> int:
+    """
+    Searches for target in two passes:
+      1. Find rotation pivot (index of minimum element) via binary search.
+      2. Perform standard binary search on whichever subarray could contain target.
+
+    Args:
+        nums: Rotated sorted list of distinct integers.
+        target: Value to search for.
+
+    Returns:
+        Index of target if found, else -1.
+    """
+    _validate_input(nums, target)
+    if not nums:
+        return -1
+
+    pivot = find_rotation_pivot(nums)
+    n = len(nums)
+
+    if nums[pivot] == target:
+        return pivot
+
+    # If unrotated, search the whole array
+    if pivot == 0:
+        return binary_search_range(nums, target, 0, n - 1)
+
+    # If target is >= nums[0], it must reside in the left sorted segment [0..pivot - 1]
+    if target >= nums[0]:
+        return binary_search_range(nums, target, 0, pivot - 1)
+    else:
+        # Otherwise target resides in right sorted segment [pivot..n - 1]
+        return binary_search_range(nums, target, pivot, n - 1)
+
+
+def search_rotated_with_duplicates(nums: List[int], target: int) -> bool:
+    """
+    Searches for target in a rotated sorted array that may contain duplicates (LeetCode 81).
+
+    When duplicates exist, nums[lo] == nums[mid] == nums[hi] makes it impossible
+    to deduce which half is strictly sorted in O(1) checks.
+    In that ambiguous case, we shrink search boundaries: lo += 1, hi -= 1.
+
+    Time Complexity:
+      - Average case: O(log n)
+      - Worst case (all elements identical): O(n)
+    Space Complexity: O(1)
+
+    Args:
+        nums: List of integers (possibly rotated, possibly with duplicates).
+        target: Target value.
+
+    Returns:
+        True if target is in nums, False otherwise.
+    """
+    _validate_input(nums, target)
+    if not nums:
+        return False
+
+    lo, hi = 0, len(nums) - 1
+
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+
+        if nums[mid] == target:
+            return True
+
+        # Ambiguous boundary due to duplicates
+        if nums[lo] == nums[mid] == nums[hi]:
+            lo += 1
+            hi -= 1
+        elif nums[lo] <= nums[mid]:
+            # Left half [lo..mid] is sorted
+            if nums[lo] <= target < nums[mid]:
+                hi = mid - 1
+            else:
+                lo = mid + 1
+        else:
+            # Right half [mid..hi] is sorted
+            if nums[mid] < target <= nums[hi]:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+
+    return False
+
+
+class Solution81:
+    """LeetCode 81: Search in Rotated Sorted Array II (with duplicates)."""
+
+    def search(self, nums: List[int], target: int) -> bool:
+        return search_rotated_with_duplicates(nums, target)
