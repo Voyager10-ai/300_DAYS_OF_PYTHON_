@@ -13,6 +13,7 @@
 #   LeetCode 81 extension: nums may contain duplicates, return True if target is in nums.
 
 import time
+import unittest
 from typing import List, Dict, Any, Optional, Tuple
 
 
@@ -437,3 +438,98 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 10 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 16 + "+" + "-" * 13 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestSearchRotatedSortedArray(unittest.TestCase):
+    """Comprehensive test suite for rotated sorted array search."""
+
+    def test_leetcode_examples_33(self):
+        sol = Solution()
+        self.assertEqual(sol.search([4, 5, 6, 7, 0, 1, 2], 0), 4)
+        self.assertEqual(sol.search([4, 5, 6, 7, 0, 1, 2], 3), -1)
+        self.assertEqual(sol.search([1], 0), -1)
+        self.assertEqual(sol.search([1], 1), 0)
+
+    def test_all_rotations_exhaustive(self):
+        base = [10, 20, 30, 40, 50, 60, 70]
+        n = len(base)
+        for rot in range(n):
+            rotated = base[rot:] + base[:rot]
+            # Verify pivot finding
+            expected_pivot = (n - rot) % n
+            self.assertEqual(find_rotation_pivot(rotated), expected_pivot)
+
+            # Test finding every element in both algorithms
+            for target in base:
+                expected_idx = rotated.index(target)
+                self.assertEqual(search_rotated_sorted_one_pass(rotated, target), expected_idx)
+                self.assertEqual(search_rotated_two_pass(rotated, target), expected_idx)
+
+            # Test missing elements
+            self.assertEqual(search_rotated_sorted_one_pass(rotated, 999), -1)
+            self.assertEqual(search_rotated_two_pass(rotated, 999), -1)
+
+    def test_two_element_arrays(self):
+        self.assertEqual(search_rotated_sorted_one_pass([3, 1], 1), 1)
+        self.assertEqual(search_rotated_sorted_one_pass([3, 1], 3), 0)
+        self.assertEqual(search_rotated_sorted_one_pass([3, 1], 2), -1)
+        self.assertEqual(search_rotated_two_pass([3, 1], 1), 1)
+        self.assertEqual(search_rotated_two_pass([3, 1], 3), 0)
+        self.assertEqual(search_rotated_two_pass([3, 1], 2), -1)
+
+    def test_unrotated_array(self):
+        arr = [1, 3, 5, 7, 9]
+        self.assertEqual(find_rotation_pivot(arr), 0)
+        self.assertEqual(search_rotated_sorted_one_pass(arr, 5), 2)
+        self.assertEqual(search_rotated_two_pass(arr, 5), 2)
+        self.assertEqual(search_rotated_sorted_one_pass(arr, 4), -1)
+
+    def test_leetcode_81_duplicates(self):
+        sol81 = Solution81()
+        self.assertTrue(sol81.search([2, 5, 6, 0, 0, 1, 2], 0))
+        self.assertFalse(sol81.search([2, 5, 6, 0, 0, 1, 2], 3))
+
+        # Ambiguous pivot cases where lo == mid == hi
+        self.assertTrue(search_rotated_with_duplicates([1, 0, 1, 1, 1], 0))
+        self.assertTrue(search_rotated_with_duplicates([1, 1, 1, 0, 1], 0))
+        self.assertTrue(search_rotated_with_duplicates([2, 2, 2, 0, 2, 2, 2, 2, 2], 0))
+        self.assertFalse(search_rotated_with_duplicates([2, 2, 2, 2, 2], 3))
+        self.assertTrue(search_rotated_with_duplicates([1, 3, 1, 1, 1], 3))
+
+    def test_empty_and_single(self):
+        self.assertEqual(search_rotated_sorted_one_pass([], 5), -1)
+        self.assertEqual(search_rotated_two_pass([], 5), -1)
+        self.assertFalse(search_rotated_with_duplicates([], 5))
+        self.assertEqual(find_rotation_pivot([42]), 0)
+
+    def test_metrics_collection(self):
+        nums = [4, 5, 6, 7, 0, 1, 2]
+        metrics = search_rotated_with_metrics(nums, 0)
+        self.assertEqual(metrics["index"], 4)
+        self.assertTrue(metrics["found"])
+        self.assertGreater(metrics["iterations"], 0)
+        self.assertGreater(metrics["elements_inspected"], 0)
+        self.assertIn("elapsed_us", metrics)
+
+    def test_type_and_value_validation(self):
+        with self.assertRaises(TypeError):
+            search_rotated_sorted_one_pass("not a list", 1)  # type: ignore
+        with self.assertRaises(TypeError):
+            search_rotated_sorted_one_pass([1, 2, 3], "1")  # type: ignore
+        with self.assertRaises(TypeError):
+            search_rotated_sorted_one_pass([1, "2", 3], 2)  # type: ignore
+        with self.assertRaises(ValueError):
+            find_rotation_pivot([])
+
+    def test_visualizer_and_benchmark(self):
+        trace = visualize_rotated_search_trace([4, 5, 6, 7, 0, 1, 2], 0)
+        self.assertIn("ROTATED ARRAY BINARY SEARCH TRACE", trace)
+        self.assertIn("RESULT: Found target 0", trace)
+
+        bench = benchmark_rotated_search_algorithms([50], iterations=5)
+        table = format_benchmark_table(bench)
+        self.assertIn("One-Pass (µs)", table)
