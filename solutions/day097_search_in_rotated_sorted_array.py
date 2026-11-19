@@ -275,3 +275,165 @@ class Solution81:
 
     def search(self, nums: List[int], target: int) -> bool:
         return search_rotated_with_duplicates(nums, target)
+
+
+
+# ─── 3. ASCII Search Trace Visualizer & Benchmark Suite ──────────────────────
+
+
+def visualize_rotated_search_trace(nums: List[int], target: int) -> str:
+    """
+    Generates an ASCII step-by-step visual trace of the one-pass binary search.
+
+    Shows pointers lo, mid, hi, sorted half determination, and boundary updates.
+
+    Args:
+        nums: Rotated sorted list of integers.
+        target: Target value to search.
+
+    Returns:
+        Formatted multi-line ASCII string.
+    """
+    _validate_input(nums, target)
+    lines: List[str] = []
+    lines.append("=" * 78)
+    lines.append(f"ROTATED ARRAY BINARY SEARCH TRACE (Target: {target}, Size: {len(nums)})")
+    lines.append("=" * 78)
+
+    if not nums:
+        lines.append("Array is empty: returns -1 immediately.")
+        lines.append("=" * 78)
+        return "\n".join(lines)
+
+    # Display array with indices
+    idx_str = "Index:  " + "  ".join(f"{i:3d}" for i in range(len(nums)))
+    val_str = "Array:  " + "  ".join(f"{v:3d}" for v in nums)
+    lines.append(idx_str)
+    lines.append(val_str)
+    lines.append("-" * 78)
+
+    header = f"{'Step':<5} | {'lo':<4} | {'mid':<4} | {'hi':<4} | {'nums[mid]':<9} | {'Sorted Half':<12} | {'Decision / Next Bound'}"
+    lines.append(header)
+    lines.append("-" * 78)
+
+    lo, hi = 0, len(nums) - 1
+    step = 1
+    found_idx = -1
+
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        mid_val = nums[mid]
+
+        if mid_val == target:
+            lines.append(
+                f"{step:<5} | {lo:<4} | {mid:<4} | {hi:<4} | {mid_val:<9} | {'FOUND':<12} | "
+                f"nums[{mid}] == {target} -> target found at index {mid}!"
+            )
+            found_idx = mid
+            break
+
+        if nums[lo] <= mid_val:
+            sorted_half = "Left [lo..mid]"
+            if nums[lo] <= target < mid_val:
+                action = f"{nums[lo]} <= {target} < {mid_val} -> hi = mid - 1 ({mid - 1})"
+                hi = mid - 1
+            else:
+                action = f"{target} outside left sorted -> lo = mid + 1 ({mid + 1})"
+                lo = mid + 1
+        else:
+            sorted_half = "Right [mid..hi]"
+            if mid_val < target <= nums[hi]:
+                action = f"{mid_val} < {target} <= {nums[hi]} -> lo = mid + 1 ({mid + 1})"
+                lo = mid + 1
+            else:
+                action = f"{target} outside right sorted -> hi = mid - 1 ({mid - 1})"
+                hi = mid - 1
+
+        lines.append(f"{step:<5} | {lo:<4} | {mid:<4} | {hi:<4} | {mid_val:<9} | {sorted_half:<12} | {action}")
+        step += 1
+
+    lines.append("-" * 78)
+    if found_idx != -1:
+        lines.append(f"RESULT: Found target {target} at index {found_idx} in {step} step(s).")
+    else:
+        lines.append(f"RESULT: Target {target} NOT FOUND in array (returned -1).")
+    lines.append("=" * 78)
+
+    return "\n".join(lines)
+
+
+def benchmark_rotated_search_algorithms(
+    sizes: Optional[List[int]] = None, iterations: int = 200
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks one-pass, two-pass, linear search, and duplicates search.
+
+    Args:
+        sizes: Array sizes to benchmark.
+        iterations: Repetitions per size.
+
+    Returns:
+        List of result dictionaries.
+    """
+    if sizes is None:
+        sizes = [100, 1_000, 10_000, 50_000]
+
+    results: List[Dict[str, Any]] = []
+
+    for n in sizes:
+        # Create rotated sorted array of size n with pivot at n // 3
+        pivot = n // 3
+        unrotated = list(range(n))
+        rotated = unrotated[pivot:] + unrotated[:pivot]
+        target = rotated[n // 2]  # guaranteed target
+
+        # 1. One-pass search
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            search_rotated_sorted_one_pass(rotated, target)
+        one_pass_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. Two-pass search
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            search_rotated_two_pass(rotated, target)
+        two_pass_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 3. Linear search
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            _ = rotated.index(target) if target in rotated else -1
+        linear_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 4. Duplicates search
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            search_rotated_with_duplicates(rotated, target)
+        dup_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "size": n,
+            "one_pass_us": round(one_pass_us, 3),
+            "two_pass_us": round(two_pass_us, 3),
+            "linear_us": round(linear_us, 3),
+            "dup_us": round(dup_us, 3),
+            "speedup_vs_linear": round(linear_us / max(one_pass_us, 1e-9), 1),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results as an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 10 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 16 + "+" + "-" * 13 + "+")
+    lines.append(f"| {'Size':^8} | {'One-Pass (µs)':^13} | {'Two-Pass (µs)':^13} | {'Linear (µs)':^13} | {'Duplicates (µs)':^14} | {'Speedup':^11} |")
+    lines.append("+" + "-" * 10 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 16 + "+" + "-" * 13 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['size']:>8d} | {r['one_pass_us']:>13.3f} | {r['two_pass_us']:>13.3f} | "
+            f"{r['linear_us']:>13.3f} | {r['dup_us']:>14.3f} | {r['speedup_vs_linear']:>10.1f}x |"
+        )
+    lines.append("+" + "-" * 10 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 16 + "+" + "-" * 13 + "+")
+    return "\n".join(lines)
