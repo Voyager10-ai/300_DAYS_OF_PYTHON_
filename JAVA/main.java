@@ -1955,6 +1955,48 @@ import java.util.*;
 //     }
 // }
 
+// Java Search in Rotated Sorted Array Practice (Day 97)
+// class SearchRotatedPractice {
+//     // One-Pass Modified Binary Search: O(log n) time, O(1) space
+//     public static int search(int[] nums, int target) {
+//         int lo = 0, hi = nums.length - 1;
+//         while (lo <= hi) {
+//             int mid = lo + (hi - lo) / 2;
+//             if (nums[mid] == target) return mid;
+//             if (nums[lo] <= nums[mid]) {
+//                 if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+//                 else lo = mid + 1;
+//             } else {
+//                 if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+//                 else hi = mid - 1;
+//             }
+//         }
+//         return -1;
+//     }
+//     // LeetCode 81: Search with duplicates: O(log n) avg, O(n) worst case
+//     public static boolean searchDuplicates(int[] nums, int target) {
+//         int lo = 0, hi = nums.length - 1;
+//         while (lo <= hi) {
+//             int mid = lo + (hi - lo) / 2;
+//             if (nums[mid] == target) return true;
+//             if (nums[lo] == nums[mid] && nums[mid] == nums[hi]) {
+//                 lo++; hi--;
+//             } else if (nums[lo] <= nums[mid]) {
+//                 if (nums[lo] <= target && target < nums[mid]) hi = mid - 1;
+//                 else lo = mid + 1;
+//             } else {
+//                 if (nums[mid] < target && target <= nums[hi]) lo = mid + 1;
+//                 else hi = mid - 1;
+//             }
+//         }
+//         return false;
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(search(new int[]{4, 5, 6, 7, 0, 1, 2}, 0));
+//         System.out.println(searchDuplicates(new int[]{2, 5, 6, 0, 0, 1, 2}, 0));
+//     }
+// }
+
 public class main{
 
 

@@ -533,3 +533,40 @@ class TestSearchRotatedSortedArray(unittest.TestCase):
         bench = benchmark_rotated_search_algorithms([50], iterations=5)
         table = format_benchmark_table(bench)
         self.assertIn("One-Pass (µs)", table)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 97."""
+    demo_nums = [4, 5, 6, 7, 0, 1, 2]
+    demo_target = 0
+
+    print("\n" + "=" * 78)
+    print("DAY 97: SEARCH IN ROTATED SORTED ARRAY (LEETCODE 33 & 81)")
+    print("=" * 78)
+
+    print("\n[1] Trace of One-Pass Binary Search:")
+    print(visualize_rotated_search_trace(demo_nums, demo_target))
+
+    print("\n[2] Rotation Pivot Detection:")
+    pivot = find_rotation_pivot(demo_nums)
+    print(f"    Array: {demo_nums}")
+    print(f"    Detected pivot index: {pivot} (Value: {demo_nums[pivot]})")
+
+    print("\n[3] LeetCode 81 (Search with Duplicates):")
+    dup_array = [2, 5, 6, 0, 0, 1, 2]
+    for target in [0, 3, 5]:
+        found = search_rotated_with_duplicates(dup_array, target)
+        print(f"    Array: {dup_array} | Target: {target} -> Found: {found}")
+
+    print("\n[4] Execution Performance Benchmark:")
+    bench_results = benchmark_rotated_search_algorithms([100, 1_000, 10_000, 50_000], iterations=100)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

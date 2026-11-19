@@ -99,6 +99,7 @@ Tracking my consistency and growth in Python problem solving — one problem a d
 - Day 94: Longest Common Prefix
 - Day 95: Partition Labels
 - Day 96: Jump Game
+- Day 97: Search in Rotated Sorted Array
 
 
 
