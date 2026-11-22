@@ -483,3 +483,36 @@ class TestMaxAreaCakeCuts(unittest.TestCase):
         bench = benchmark_cake_cut_algorithms([10], iterations=5)
         table = format_benchmark_table(bench)
         self.assertIn("Cuts Per Axis", table)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 98."""
+    h = 5
+    w = 4
+    horizontalCuts = [1, 2, 4]
+    verticalCuts = [1, 3]
+
+    print("\n" + "=" * 76)
+    print("DAY 98: MAXIMUM AREA OF A PIECE OF CAKE AFTER CUTS (LEETCODE 1465)")
+    print("=" * 76)
+
+    print("\n[1] Cake Cuts Grid Visualization:")
+    print(visualize_cake_cuts(h, w, horizontalCuts, verticalCuts))
+
+    print("\n[2] Top 3 Largest Pieces:")
+    top_pieces = get_k_largest_pieces(h, w, horizontalCuts, verticalCuts, 3)
+    for rank, (dh, dw, area) in enumerate(top_pieces, 1):
+        print(f"    Rank #{rank}: Height {dh} x Width {dw} = Area {area}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_cake_cut_algorithms([100, 1_000, 10_000, 50_000], iterations=50)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

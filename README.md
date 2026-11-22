@@ -100,6 +100,7 @@ Tracking my consistency and growth in Python problem solving — one problem a d
 - Day 95: Partition Labels
 - Day 96: Jump Game
 - Day 97: Search in Rotated Sorted Array
+- Day 98: Maximum Area of a Piece of Cake After Horizontal and Vertical Cuts
 
 
 

@@ -1997,6 +1997,30 @@ import java.util.*;
 //     }
 // }
 
+// Java Maximum Area of a Piece of Cake After Horizontal and Vertical Cuts (Day 98)
+// class MaxAreaCakeCutsPractice {
+//     // Greedy Sorting Approach: O(H log H + W log W) time, O(1) space
+//     public static int maxArea(int h, int w, int[] horizontalCuts, int[] verticalCuts) {
+//         java.util.Arrays.sort(horizontalCuts);
+//         java.util.Arrays.sort(verticalCuts);
+//         long maxH = horizontalCuts[0];
+//         for (int i = 1; i < horizontalCuts.length; i++) {
+//             maxH = Math.max(maxH, (long) horizontalCuts[i] - horizontalCuts[i - 1]);
+//         }
+//         maxH = Math.max(maxH, (long) h - horizontalCuts[horizontalCuts.length - 1]);
+//         long maxW = verticalCuts[0];
+//         for (int i = 1; i < verticalCuts.length; i++) {
+//             maxW = Math.max(maxW, (long) verticalCuts[i] - verticalCuts[i - 1]);
+//         }
+//         maxW = Math.max(maxW, (long) w - verticalCuts[verticalCuts.length - 1]);
+//         return (int) ((maxH * maxW) % 1000000007L);
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(maxArea(5, 4, new int[]{1, 2, 4}, new int[]{1, 3})); // 4
+//         System.out.println(maxArea(5, 4, new int[]{3, 1}, new int[]{1}));       // 6
+//     }
+// }
+
 public class main{
 
 
