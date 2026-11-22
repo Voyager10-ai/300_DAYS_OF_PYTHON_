@@ -169,3 +169,115 @@ class Solution:
 
     def maxArea(self, h: int, w: int, horizontalCuts: List[int], verticalCuts: List[int]) -> int:
         return max_area_cake_cuts(h, w, horizontalCuts, verticalCuts)
+
+
+
+# ─── 2. Piece Dimensions Extractor & K-Largest Pieces ─────────────────────────
+
+
+def get_cake_slice_intervals(dimension: int, cuts: List[int]) -> List[int]:
+    """
+    Computes consecutive segment lengths along a cake dimension.
+
+    Args:
+        dimension: Length of dimension (height or width).
+        cuts: List of cut coordinates along this dimension.
+
+    Returns:
+        List of interval lengths sorted by coordinate.
+    """
+    sorted_cuts = sorted(set(c for c in cuts if 0 < c < dimension))
+    intervals: List[int] = []
+    prev = 0
+    for c in sorted_cuts:
+        intervals.append(c - prev)
+        prev = c
+    intervals.append(dimension - prev)
+    return intervals
+
+
+def get_all_cake_piece_dimensions(
+    h: int,
+    w: int,
+    horizontalCuts: List[int],
+    verticalCuts: List[int],
+) -> List[Tuple[int, int, int]]:
+    """
+    Extracts all individual cake pieces as (piece_height, piece_width, piece_area).
+
+    Args:
+        h: Cake height.
+        w: Cake width.
+        horizontalCuts: Horizontal cuts.
+        verticalCuts: Vertical cuts.
+
+    Returns:
+        List of tuples (height, width, area) for each piece.
+    """
+    _validate_inputs(h, w, horizontalCuts, verticalCuts)
+    h_intervals = get_cake_slice_intervals(h, horizontalCuts)
+    v_intervals = get_cake_slice_intervals(w, verticalCuts)
+
+    pieces: List[Tuple[int, int, int]] = []
+    for dh in h_intervals:
+        for dw in v_intervals:
+            pieces.append((dh, dw, dh * dw))
+    return pieces
+
+
+def get_k_largest_pieces(
+    h: int,
+    w: int,
+    horizontalCuts: List[int],
+    verticalCuts: List[int],
+    k: int,
+) -> List[Tuple[int, int, int]]:
+    """
+    Returns the k largest cake pieces sorted descending by area.
+
+    Args:
+        h: Cake height.
+        w: Cake width.
+        horizontalCuts: Horizontal cuts.
+        verticalCuts: Vertical cuts.
+        k: Number of largest pieces to return.
+
+    Returns:
+        List of at most k tuples: (piece_height, piece_width, piece_area).
+    """
+    if not isinstance(k, int) or isinstance(k, bool) or k <= 0:
+        raise ValueError(f"k must be a positive integer, got {k}")
+
+    _validate_inputs(h, w, horizontalCuts, verticalCuts)
+    h_intervals = sorted(get_cake_slice_intervals(h, horizontalCuts), reverse=True)
+    v_intervals = sorted(get_cake_slice_intervals(w, verticalCuts), reverse=True)
+
+    # Use max-heap style generation or bounded exploration
+    import heapq
+
+    # Store (-area, i, j)
+    heap: List[Tuple[int, int, int]] = [(-h_intervals[0] * v_intervals[0], 0, 0)]
+    visited = {(0, 0)}
+    result: List[Tuple[int, int, int]] = []
+
+    total_pieces = len(h_intervals) * len(v_intervals)
+    k = min(k, total_pieces)
+
+    while heap and len(result) < k:
+        neg_area, i, j = heapq.heappop(heap)
+        dh, dw = h_intervals[i], v_intervals[j]
+        result.append((dh, dw, -neg_area))
+
+        # Push neighbor (i + 1, j)
+        if i + 1 < len(h_intervals) and (i + 1, j) not in visited:
+            visited.add((i + 1, j))
+            heap.append((-h_intervals[i + 1] * v_intervals[j], i + 1, j))
+            heapq.heapify(heap)
+
+        # Push neighbor (i, j + 1)
+        if j + 1 < len(v_intervals) and (i, j + 1) not in visited:
+            visited.add((i, j + 1))
+            heap.append((-h_intervals[i] * v_intervals[j + 1], i, j + 1))
+            heapq.heapify(heap)
+
+    return result
