@@ -216,3 +216,128 @@ def simulate_chalk_rounds(
             })
 
     return steps
+
+
+
+# ─── 3. ASCII Chalk Consumption Visualizer & Benchmark Suite ─────────────────
+
+
+def visualize_chalk_consumption(chalk: List[int], k: int) -> str:
+    """
+    Renders an ASCII diagram depicting chalk consumption across students,
+    fast-forwarded rounds, and highlighting who replaces the chalk.
+
+    Args:
+        chalk: List of chalk required per student.
+        k: Initial chalk amount.
+
+    Returns:
+        Formatted ASCII multi-line string.
+    """
+    _validate_inputs(chalk, k)
+    total_chalk = sum(chalk)
+    full_rounds = k // total_chalk
+    rem_k = k % total_chalk
+    replacer_idx = chalk_replacer_linear(chalk, k)
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append(f"CHALK CONSUMPTION TIMELINE (k = {k:,d}, Students = {len(chalk)})")
+    lines.append("=" * 76)
+    lines.append(f"Total chalk consumed per round: {total_chalk:,d}")
+    lines.append(f"Full cycles completed:         {full_rounds:,d} round(s) ({full_rounds * total_chalk:,d} chalk used)")
+    lines.append(f"Chalk remaining at final lap:   {rem_k:,d}")
+    lines.append("-" * 76)
+
+    header = f"{'Student':<9} | {'Required':<10} | {'Chalk Before':<14} | {'Chalk After':<13} | {'Outcome'}"
+    lines.append(header)
+    lines.append("-" * 76)
+
+    curr = rem_k
+    for i, pieces in enumerate(chalk):
+        if curr < pieces:
+            outcome = f"🔴 MUST REPLACE CHALK (needs {pieces}, has {curr})"
+            lines.append(f"Student {i:<2d} | {pieces:<10d} | {curr:<14d} | {curr:<13d} | {outcome}")
+            break
+        else:
+            outcome = f"🟢 Answered (used {pieces})"
+            lines.append(f"Student {i:<2d} | {pieces:<10d} | {curr:<14d} | {curr - pieces:<13d} | {outcome}")
+            curr -= pieces
+
+    lines.append("-" * 76)
+    lines.append(f"RESULT: Student {replacer_idx} must replace the chalk.")
+    lines.append("=" * 76)
+    return "\n".join(lines)
+
+
+def benchmark_chalk_replacer_algorithms(
+    sizes: Optional[List[int]] = None,
+    iterations: int = 200,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks linear scan vs binary search prefix solver across varying class sizes.
+
+    Args:
+        sizes: Student count sizes.
+        iterations: Number of test executions per size.
+
+    Returns:
+        List of benchmark metric dictionaries.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [100, 1_000, 10_000, 100_000]
+
+    results: List[Dict[str, Any]] = []
+
+    for n in sizes:
+        chalk = [random.randint(1, 20) for _ in range(n)]
+        total = sum(chalk)
+        k = total * 10 + (total // 2)
+
+        # 1. Linear scan
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            chalk_replacer_linear(chalk, k)
+        linear_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. Binary search (including prefix sum build)
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            chalk_replacer_binary_search(chalk, k)
+        bs_total_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 3. Binary search on precomputed prefix sum
+        prefix = build_prefix_sums(chalk)
+        rem_k = k % prefix[-1]
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            import bisect
+            bisect.bisect_right(prefix, rem_k)
+        bs_query_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "students": n,
+            "linear_us": round(linear_us, 2),
+            "bs_total_us": round(bs_total_us, 2),
+            "bs_query_us": round(bs_query_us, 4),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 20 + "+" + "-" * 18 + "+")
+    lines.append(f"| {'Students (n)':^12} | {'Linear Scan (µs)':^16} | {'Prefix+BS (µs)':^18} | {'BS Query (µs)':^16} |")
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 20 + "+" + "-" * 18 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['students']:>12,d} | {r['linear_us']:>16.2f} | "
+            f"{r['bs_total_us']:>18.2f} | {r['bs_query_us']:>16.4f} |"
+        )
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 20 + "+" + "-" * 18 + "+")
+    return "\n".join(lines)
