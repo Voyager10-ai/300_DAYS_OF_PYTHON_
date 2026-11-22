@@ -412,3 +412,74 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 14 + "+" + "-" * 20 + "+" + "-" * 16 + "+" + "-" * 20 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestMaxAreaCakeCuts(unittest.TestCase):
+    """Comprehensive test suite for cake cuts maximum area."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.maxArea(5, 4, [1, 2, 4], [1, 3]), 4)
+        self.assertEqual(sol.maxArea(5, 4, [3, 1], [1]), 6)
+        self.assertEqual(sol.maxArea(5, 4, [3], [3]), 9)
+
+    def test_no_cuts_full_cake(self):
+        self.assertEqual(max_area_cake_cuts(10, 20, [], []), 200)
+        self.assertEqual(max_area_cake_cuts(5, 5, [], [2]), 15)
+
+    def test_duplicate_cuts(self):
+        self.assertEqual(max_area_cake_cuts(5, 4, [1, 2, 2, 4], [1, 3, 3]), 4)
+
+    def test_large_dimensions_modulo(self):
+        h = 1_000_000_000
+        w = 1_000_000_000
+        # No cuts, answer is (10^9 * 10^9) % 1000000007
+        expected = (h * w) % MOD_DEFAULT
+        self.assertEqual(max_area_cake_cuts(h, w, [], []), expected)
+
+    def test_piece_extraction_and_k_largest(self):
+        pieces = get_all_cake_piece_dimensions(5, 4, [1, 2, 4], [1, 3])
+        self.assertEqual(len(pieces), 12)  # 4 vertical slices x 3 horizontal slices
+
+        top3 = get_k_largest_pieces(5, 4, [1, 2, 4], [1, 3], 3)
+        self.assertEqual(len(top3), 3)
+        self.assertEqual(top3[0], (2, 2, 4))
+        # Test k exceeding total pieces
+        all_k = get_k_largest_pieces(5, 4, [1, 2, 4], [1, 3], 50)
+        self.assertEqual(len(all_k), 12)
+
+    def test_metrics_collection(self):
+        res = max_area_cake_with_metrics(5, 4, [1, 2, 4], [1, 3])
+        self.assertEqual(res["max_area"], 4)
+        self.assertEqual(res["raw_max_area"], 4)
+        self.assertEqual(res["max_h_gap"], 2)
+        self.assertEqual(res["max_w_gap"], 2)
+        self.assertEqual(res["total_pieces"], 12)
+        self.assertIn("elapsed_us", res)
+
+    def test_validation_errors(self):
+        with self.assertRaises(ValueError):
+            max_area_cake_cuts(1, 5, [1], [1])
+        with self.assertRaises(ValueError):
+            max_area_cake_cuts(5, 1, [1], [1])
+        with self.assertRaises(TypeError):
+            max_area_cake_cuts(5, 5, "invalid", [1])  # type: ignore
+        with self.assertRaises(TypeError):
+            max_area_cake_cuts(5, 5, [1], "invalid")  # type: ignore
+        with self.assertRaises(ValueError):
+            max_area_cake_cuts(5, 5, [10], [1])
+        with self.assertRaises(ValueError):
+            get_k_largest_pieces(5, 5, [1], [1], 0)
+
+    def test_visualizer_and_benchmark(self):
+        output = visualize_cake_cuts(5, 4, [1, 2, 4], [1, 3])
+        self.assertIn("CAKE CUTS GRID VISUALIZER", output)
+        self.assertIn("★ MAX", output)
+
+        bench = benchmark_cake_cut_algorithms([10], iterations=5)
+        table = format_benchmark_table(bench)
+        self.assertIn("Cuts Per Axis", table)
