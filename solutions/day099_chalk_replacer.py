@@ -112,3 +112,107 @@ class Solution:
 
     def chalkReplacer(self, chalk: List[int], k: int) -> int:
         return chalk_replacer_linear(chalk, k)
+
+
+
+# ─── 2. Prefix Sums Binary Search & Step Simulation Tracker ──────────────────
+
+
+def build_prefix_sums(chalk: List[int]) -> List[int]:
+    """
+    Computes running prefix sums of chalk requirements.
+
+    Args:
+        chalk: List of chalk required per student.
+
+    Returns:
+        prefix: prefix[i] = chalk[0] + ... + chalk[i].
+    """
+    prefix: List[int] = []
+    curr = 0
+    for c in chalk:
+        curr += c
+        prefix.append(curr)
+    return prefix
+
+
+def chalk_replacer_binary_search(chalk: List[int], k: int) -> int:
+    """
+    Finds the student who replaces chalk using prefix sums + binary search in O(log n).
+
+    Args:
+        chalk: Positive pieces of chalk required per student.
+        k: Initial pieces of chalk.
+
+    Returns:
+        Index of the student who replaces chalk.
+    """
+    _validate_inputs(chalk, k)
+    prefix = build_prefix_sums(chalk)
+    rem_k = k % prefix[-1]
+
+    # Binary search for the first index where prefix[mid] > rem_k
+    lo, hi = 0, len(prefix) - 1
+    ans = hi
+
+    while lo <= hi:
+        mid = lo + (hi - lo) // 2
+        if prefix[mid] > rem_k:
+            ans = mid
+            hi = mid - 1
+        else:
+            lo = mid + 1
+
+    return ans
+
+
+def simulate_chalk_rounds(
+    chalk: List[int],
+    k: int,
+    max_steps: int = 20,
+) -> List[Dict[str, Any]]:
+    """
+    Simulates chalk consumption turn-by-turn.
+
+    Args:
+        chalk: List of chalk required per student.
+        k: Initial pieces of chalk.
+        max_steps: Maximum turns to record in simulation history.
+
+    Returns:
+        List of turn events.
+    """
+    _validate_inputs(chalk, k)
+    total_chalk = sum(chalk)
+    rem_k = k % total_chalk  # Fast-forward complete rounds
+
+    steps: List[Dict[str, Any]] = []
+    curr_chalk = rem_k
+    n = len(chalk)
+
+    for step_num in range(1, max_steps + 1):
+        student_idx = (step_num - 1) % n
+        req = chalk[student_idx]
+
+        if curr_chalk < req:
+            steps.append({
+                "step": step_num,
+                "student": student_idx,
+                "chalk_available": curr_chalk,
+                "chalk_required": req,
+                "status": "REPLACE_CHALK",
+                "chalk_after": curr_chalk,
+            })
+            break
+        else:
+            curr_chalk -= req
+            steps.append({
+                "step": step_num,
+                "student": student_idx,
+                "chalk_available": curr_chalk + req,
+                "chalk_required": req,
+                "status": "SERVED",
+                "chalk_after": curr_chalk,
+            })
+
+    return steps
