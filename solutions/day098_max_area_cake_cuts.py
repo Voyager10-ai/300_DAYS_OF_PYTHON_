@@ -281,3 +281,134 @@ def get_k_largest_pieces(
             heapq.heapify(heap)
 
     return result
+
+
+
+# ─── 3. ASCII Cake Grid Visualizer & Benchmark Suite ─────────────────────────
+
+
+def visualize_cake_cuts(
+    h: int,
+    w: int,
+    horizontalCuts: List[int],
+    verticalCuts: List[int],
+) -> str:
+    """
+    Renders an ASCII visualization of the cake, showing horizontal & vertical cuts
+    and highlighting the maximum area slice.
+
+    Args:
+        h: Cake height.
+        w: Cake width.
+        horizontalCuts: List of horizontal cuts.
+        verticalCuts: List of vertical cuts.
+
+    Returns:
+        Formatted ASCII diagram string.
+    """
+    _validate_inputs(h, w, horizontalCuts, verticalCuts)
+    h_intervals = get_cake_slice_intervals(h, horizontalCuts)
+    v_intervals = get_cake_slice_intervals(w, verticalCuts)
+    max_h = max(h_intervals)
+    max_w = max(v_intervals)
+    max_area = (max_h * max_w) % MOD_DEFAULT
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append(f"CAKE CUTS GRID VISUALIZER ({h} x {w})")
+    lines.append(f"Horizontal cuts: {sorted(set(horizontalCuts))} | Vertical cuts: {sorted(set(verticalCuts))}")
+    lines.append("=" * 76)
+
+    lines.append(f"Horizontal intervals (heights): {h_intervals} -> max Δh = {max_h}")
+    lines.append(f"Vertical intervals (widths):    {v_intervals} -> max Δw = {max_w}")
+    lines.append(f"Maximum Piece Area: {max_h} x {max_w} = {max_h * max_w} (mod 10^9+7: {max_area})")
+    lines.append("-" * 76)
+
+    # Build ASCII 2D representation of intervals
+    col_width = 10
+    top_border = "+" + ("-" * col_width + "+") * len(v_intervals)
+    lines.append("Top of cake (y=0):")
+    lines.append(top_border)
+
+    for row_idx, dh in enumerate(h_intervals):
+        # Row content
+        cell_strs = []
+        for col_idx, dw in enumerate(v_intervals):
+            area = dh * dw
+            is_max = (dh == max_h and dw == max_w)
+            tag = "★ MAX" if is_max else f"{area}"
+            cell_strs.append(f"{tag:^10}")
+        lines.append("|" + "|".join(cell_strs) + f"| Δh={dh}")
+
+        # Dimension details row
+        dim_strs = [f"{dh}x{dw}".center(col_width) for dw in v_intervals]
+        lines.append("|" + "|".join(dim_strs) + "|")
+
+        # Bottom border for row
+        lines.append(top_border)
+
+    # Column widths at bottom
+    bot_widths = [f"Δw={dw}".center(col_width) for dw in v_intervals]
+    lines.append(" " + " ".join(bot_widths) + "  (Bottom of cake)")
+    lines.append("=" * 76)
+
+    return "\n".join(lines)
+
+
+def benchmark_cake_cut_algorithms(
+    cut_counts: Optional[List[int]] = None,
+    iterations: int = 100,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks greedy sorting algorithm across varying numbers of cuts.
+
+    Args:
+        cut_counts: List of cut sizes to test.
+        iterations: Number of test iterations per size.
+
+    Returns:
+        List of dictionaries with timing benchmarks.
+    """
+    import random
+
+    if cut_counts is None:
+        cut_counts = [100, 1_000, 10_000, 50_000]
+
+    h_cake = 1_000_000_000
+    w_cake = 1_000_000_000
+    results: List[Dict[str, Any]] = []
+
+    for n_cuts in cut_counts:
+        # Generate random cuts
+        h_cuts = random.sample(range(1, h_cake), min(n_cuts, h_cake - 1))
+        v_cuts = random.sample(range(1, w_cake), min(n_cuts, w_cake - 1))
+
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            max_area_cake_cuts(h_cake, w_cake, h_cuts, v_cuts)
+        avg_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "num_cuts": n_cuts,
+            "total_pieces": (n_cuts + 1) ** 2,
+            "avg_us": round(avg_us, 2),
+            "pieces_per_ms": round(((n_cuts + 1) ** 2) / max(avg_us / 1000, 1e-6)),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 14 + "+" + "-" * 20 + "+" + "-" * 16 + "+" + "-" * 20 + "+")
+    lines.append(f"| {'Cuts Per Axis':^12} | {'Total Pieces':^18} | {'Latency (µs)':^14} | {'Pieces / ms':^18} |")
+    lines.append("+" + "-" * 14 + "+" + "-" * 20 + "+" + "-" * 16 + "+" + "-" * 20 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['num_cuts']:>12,d} | {r['total_pieces']:>18,d} | "
+            f"{r['avg_us']:>14.2f} | {r['pieces_per_ms']:>18,d} |"
+        )
+    lines.append("+" + "-" * 14 + "+" + "-" * 20 + "+" + "-" * 16 + "+" + "-" * 20 + "+")
+    return "\n".join(lines)
