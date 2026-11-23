@@ -119,3 +119,94 @@ class Solution:
 
     def uniquePaths(self, m: int, n: int) -> int:
         return unique_paths_combinatorics(m, n)
+
+
+
+# ─── 2. Unique Paths with Obstacles (LeetCode 63) & Path Generator ───────────
+
+
+def unique_paths_with_obstacles(obstacle_grid: List[List[int]]) -> int:
+    """
+    Computes unique paths in a grid with obstacles (1 = obstacle, 0 = space).
+
+    LeetCode 63: Unique Paths II.
+
+    Args:
+        obstacle_grid: 2D matrix where 1 represents obstacle, 0 represents empty space.
+
+    Returns:
+        Number of unique paths from top-left to bottom-right avoiding obstacles.
+    """
+    if not isinstance(obstacle_grid, list) or not obstacle_grid or not isinstance(obstacle_grid[0], list):
+        raise TypeError("obstacle_grid must be a non-empty 2D list")
+
+    m = len(obstacle_grid)
+    n = len(obstacle_grid[0])
+
+    for row in obstacle_grid:
+        if not isinstance(row, list) or len(row) != n:
+            raise ValueError("All rows in obstacle_grid must have identical length")
+        for val in row:
+            if not isinstance(val, int) or isinstance(val, bool) or val not in (0, 1):
+                raise TypeError("Grid values must be integers 0 or 1")
+
+    # If start or destination is blocked, no path exists
+    if obstacle_grid[0][0] == 1 or obstacle_grid[m - 1][n - 1] == 1:
+        return 0
+
+    dp = [0] * n
+    dp[0] = 1
+
+    for i in range(m):
+        for j in range(n):
+            if obstacle_grid[i][j] == 1:
+                dp[j] = 0
+            elif j > 0:
+                dp[j] += dp[j - 1]
+
+    return dp[-1]
+
+
+class Solution63:
+    """LeetCode 63: Unique Paths II."""
+
+    def uniquePathsWithObstacles(self, obstacleGrid: List[List[int]]) -> int:
+        return unique_paths_with_obstacles(obstacleGrid)
+
+
+def generate_sample_paths(m: int, n: int, limit: int = 5) -> List[str]:
+    """
+    Generates up to `limit` sample path directions from (0,0) to (m-1, n-1).
+
+    Args:
+        m: Row count.
+        n: Column count.
+        limit: Maximum number of sample path representations to return.
+
+    Returns:
+        List of path strings formatted as e.g. "R -> R -> D -> D".
+    """
+    _validate_grid_dimensions(m, n)
+    paths: List[str] = []
+
+    def backtrack(r: int, c: int, current_path: List[str]) -> None:
+        if len(paths) >= limit:
+            return
+        if r == m - 1 and c == n - 1:
+            paths.append(" -> ".join(current_path) if current_path else "Start/End At Same Cell")
+            return
+
+        # Move Right
+        if c + 1 < n:
+            current_path.append("Right")
+            backtrack(r, c + 1, current_path)
+            current_path.pop()
+
+        # Move Down
+        if r + 1 < m:
+            current_path.append("Down")
+            backtrack(r + 1, c, current_path)
+            current_path.pop()
+
+    backtrack(0, 0, [])
+    return paths
