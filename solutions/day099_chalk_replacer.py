@@ -419,3 +419,34 @@ class TestChalkReplacer(unittest.TestCase):
         bench = benchmark_chalk_replacer_algorithms([50], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Students (n)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 99."""
+    chalk = [3, 4, 1, 2]
+    k = 25
+
+    print("\n" + "=" * 76)
+    print("DAY 99: FIND THE STUDENT THAT WILL REPLACE THE CHALK (LEETCODE 1894)")
+    print("=" * 76)
+
+    print("\n[1] Chalk Consumption Timeline:")
+    print(visualize_chalk_consumption(chalk, k))
+
+    print("\n[2] Execution Metrics:")
+    metrics = chalk_replacer_with_metrics(chalk, k)
+    for key, val in metrics.items():
+        print(f"    {key:<30}: {val}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_chalk_replacer_algorithms([100, 1_000, 10_000, 50_000], iterations=50)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

@@ -2021,6 +2021,25 @@ import java.util.*;
 //     }
 // }
 
+// Java Find the Student that Will Replace the Chalk (Day 99)
+// class ChalkReplacerPractice {
+//     // Linear Scan after modulo: O(n) time, O(1) space
+//     public static int chalkReplacer(int[] chalk, int k) {
+//         long total = 0;
+//         for (int c : chalk) total += c;
+//         k = (int) (k % total);
+//         for (int i = 0; i < chalk.length; i++) {
+//             if (k < chalk[i]) return i;
+//             k -= chalk[i];
+//         }
+//         return 0;
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(chalkReplacer(new int[]{5, 1, 5}, 22)); // 0
+//         System.out.println(chalkReplacer(new int[]{3, 4, 1, 2}, 25)); // 1
+//     }
+// }
+
 public class main{
 
 
