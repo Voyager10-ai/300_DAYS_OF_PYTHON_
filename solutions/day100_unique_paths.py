@@ -407,3 +407,36 @@ class TestUniquePaths(unittest.TestCase):
         bench = benchmark_unique_paths_algorithms([(3, 3)], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Combinatorics", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 100."""
+    m, n = 3, 7
+
+    print("\n" + "=" * 76)
+    print("DAY 100: UNIQUE PATHS (LEETCODE 62 & 63)")
+    print("=" * 76)
+
+    print(f"\n[1] DP Grid Visualization ({m} x {n}):")
+    print(visualize_unique_paths_grid(m, n))
+
+    print("\n[2] Sample Generated Trajectories:")
+    for path in generate_sample_paths(3, 3, limit=4):
+        print(f"    Path: {path}")
+
+    print("\n[3] LeetCode 63 Obstacle Grid Example:")
+    obs_grid = [[0, 0, 0], [0, 1, 0], [0, 0, 0]]
+    print(f"    Grid: {obs_grid} -> Unique paths avoiding obstacles: {unique_paths_with_obstacles(obs_grid)}")
+
+    print("\n[4] Execution Performance Benchmark:")
+    bench_results = benchmark_unique_paths_algorithms([(5, 5), (10, 10), (20, 20), (50, 50)], iterations=100)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

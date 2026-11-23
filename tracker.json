@@ -1,6 +1,6 @@
 {
     "total_problems": 282,
-    "current_day": 75,
+    "current_day": 100,
     "problems": [
         {
             "day": 1,
@@ -500,7 +500,7 @@
         {
             "day": 100,
             "title": "Unique Paths",
-            "status": "pending"
+            "status": "done"
         },
         {
             "day": 101,

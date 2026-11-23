@@ -102,6 +102,7 @@ Tracking my consistency and growth in Python problem solving — one problem a d
 - Day 97: Search in Rotated Sorted Array
 - Day 98: Maximum Area of a Piece of Cake After Horizontal and Vertical Cuts
 - Day 99: Find the Student that Will Replace the Chalk
+- Day 100: Unique Paths
 
 
 

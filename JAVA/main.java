@@ -2040,6 +2040,37 @@ import java.util.*;
 //     }
 // }
 
+// Java Unique Paths Practice (Day 100)
+// class UniquePathsPractice {
+//     // Combinatorics approach: O(min(m, n)) time, O(1) space
+//     public static int uniquePaths(int m, int n) {
+//         long ans = 1;
+//         int k = Math.min(m - 1, n - 1);
+//         int total = m + n - 2;
+//         for (int i = 1; i <= k; i++) {
+//             ans = ans * (total - i + 1) / i;
+//         }
+//         return (int) ans;
+//     }
+//     // LeetCode 63: Unique Paths II with Obstacles
+//     public static int uniquePathsWithObstacles(int[][] obstacleGrid) {
+//         int n = obstacleGrid[0].length;
+//         int[] dp = new int[n];
+//         dp[0] = obstacleGrid[0][0] == 1 ? 0 : 1;
+//         for (int[] row : obstacleGrid) {
+//             for (int j = 0; j < n; j++) {
+//                 if (row[j] == 1) dp[j] = 0;
+//                 else if (j > 0) dp[j] += dp[j - 1];
+//             }
+//         }
+//         return dp[n - 1];
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(uniquePaths(3, 7)); // 28
+//         System.out.println(uniquePaths(3, 2)); // 3
+//     }
+// }
+
 public class main{
 
 
