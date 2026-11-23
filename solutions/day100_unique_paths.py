@@ -328,3 +328,82 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 12 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestUniquePaths(unittest.TestCase):
+    """Comprehensive test suite for Unique Paths and Unique Paths II."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.uniquePaths(3, 7), 28)
+        self.assertEqual(sol.uniquePaths(3, 2), 3)
+        self.assertEqual(sol.uniquePaths(3, 3), 6)
+
+    def test_single_row_or_col_and_1x1(self):
+        self.assertEqual(unique_paths_combinatorics(1, 1), 1)
+        self.assertEqual(unique_paths_dp_1d(1, 1), 1)
+        self.assertEqual(unique_paths_dp_2d(1, 1), 1)
+
+        self.assertEqual(unique_paths_combinatorics(1, 10), 1)
+        self.assertEqual(unique_paths_combinatorics(10, 1), 1)
+
+    def test_algorithms_consistency(self):
+        for m in range(1, 10):
+            for n in range(1, 10):
+                c = unique_paths_combinatorics(m, n)
+                d1 = unique_paths_dp_1d(m, n)
+                d2 = unique_paths_dp_2d(m, n)
+                self.assertEqual(c, d1, f"Mismatch at m={m}, n={n}")
+                self.assertEqual(c, d2, f"Mismatch at m={m}, n={n}")
+
+    def test_unique_paths_with_obstacles(self):
+        sol63 = Solution63()
+        self.assertEqual(sol63.uniquePathsWithObstacles([[0, 0, 0], [0, 1, 0], [0, 0, 0]]), 2)
+        self.assertEqual(sol63.uniquePathsWithObstacles([[0, 1], [0, 0]]), 1)
+        # Blocked start or target
+        self.assertEqual(unique_paths_with_obstacles([[1, 0], [0, 0]]), 0)
+        self.assertEqual(unique_paths_with_obstacles([[0, 0], [0, 1]]), 0)
+        # Complete wall
+        self.assertEqual(unique_paths_with_obstacles([[0, 0], [1, 1], [0, 0]]), 0)
+
+    def test_sample_paths_generator(self):
+        paths = generate_sample_paths(2, 2, limit=5)
+        self.assertEqual(len(paths), 2)
+        self.assertIn("Right -> Down", paths)
+        self.assertIn("Down -> Right", paths)
+
+        p1 = generate_sample_paths(1, 1)
+        self.assertEqual(p1, ["Start/End At Same Cell"])
+
+    def test_metrics_collection(self):
+        res = unique_paths_with_metrics(3, 7)
+        self.assertEqual(res["unique_paths"], 28)
+        self.assertEqual(res["total_moves"], 8)
+        self.assertEqual(res["down_moves"], 2)
+        self.assertEqual(res["right_moves"], 6)
+        self.assertIn("elapsed_us", res)
+
+    def test_validation_errors(self):
+        with self.assertRaises(ValueError):
+            unique_paths_combinatorics(0, 5)
+        with self.assertRaises(ValueError):
+            unique_paths_combinatorics(5, -1)
+        with self.assertRaises(ValueError):
+            unique_paths_combinatorics("3", 5)  # type: ignore
+        with self.assertRaises(TypeError):
+            unique_paths_with_obstacles("not a list")  # type: ignore
+        with self.assertRaises(ValueError):
+            unique_paths_with_obstacles([[0, 0], [0]])
+
+    def test_visualizer_and_benchmark(self):
+        grid_vis = visualize_unique_paths_grid(3, 4)
+        self.assertIn("UNIQUE PATHS DP GRID", grid_vis)
+        self.assertIn("★:10", grid_vis)
+
+        bench = benchmark_unique_paths_algorithms([(3, 3)], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Combinatorics", tbl)
