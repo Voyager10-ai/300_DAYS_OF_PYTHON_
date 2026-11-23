@@ -210,3 +210,121 @@ def generate_sample_paths(m: int, n: int, limit: int = 5) -> List[str]:
 
     backtrack(0, 0, [])
     return paths
+
+
+
+# ─── 3. ASCII Grid Visualizer & Multi-Algorithm Benchmark Suite ──────────────
+
+
+def visualize_unique_paths_grid(m: int, n: int) -> str:
+    """
+    Renders an ASCII grid showing DP path counts for every cell.
+
+    Args:
+        m: Row count.
+        n: Column count.
+
+    Returns:
+        Formatted multi-line ASCII diagram.
+    """
+    _validate_grid_dimensions(m, n)
+
+    # Compute DP table for visualization
+    dp = [[1] * n for _ in range(m)]
+    for i in range(1, m):
+        for j in range(1, n):
+            dp[i][j] = dp[i - 1][j] + dp[i][j - 1]
+
+    col_width = max(8, len(str(dp[m - 1][n - 1])) + 2)
+    border = "+" + ("-" * col_width + "+") * n
+
+    lines: List[str] = []
+    lines.append("=" * ((col_width + 1) * n + 1))
+    lines.append(f"UNIQUE PATHS DP GRID ({m} x {n}) — TOTAL PATHS: {dp[m - 1][n - 1]:,d}")
+    lines.append("=" * ((col_width + 1) * n + 1))
+
+    for i in range(m):
+        lines.append(border)
+        cell_contents = []
+        for j in range(n):
+            val = dp[i][j]
+            if i == 0 and j == 0:
+                tag = f"S:{val}"
+            elif i == m - 1 and j == n - 1:
+                tag = f"★:{val}"
+            else:
+                tag = f"{val:,d}"
+            cell_contents.append(f"{tag:^{col_width}}")
+        lines.append("|" + "|".join(cell_contents) + f"| Row {i}")
+
+    lines.append(border)
+    lines.append("Legend: S = Start (0,0), ★ = Target (m-1, n-1)")
+    lines.append("=" * ((col_width + 1) * n + 1))
+    return "\n".join(lines)
+
+
+def benchmark_unique_paths_algorithms(
+    dimensions: Optional[List[Tuple[int, int]]] = None,
+    iterations: int = 500,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks Combinatorics vs 1D DP vs 2D DP algorithms.
+
+    Args:
+        dimensions: List of (m, n) grid dimensions to benchmark.
+        iterations: Number of executions per test.
+
+    Returns:
+        List of benchmark metric dictionaries.
+    """
+    if dimensions is None:
+        dimensions = [(5, 5), (10, 10), (20, 20), (50, 50)]
+
+    results: List[Dict[str, Any]] = []
+
+    for m, n in dimensions:
+        # 1. Combinatorics
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            unique_paths_combinatorics(m, n)
+        comb_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. 1D DP
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            unique_paths_dp_1d(m, n)
+        dp1_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 3. 2D DP
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            unique_paths_dp_2d(m, n)
+        dp2_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "dimension": f"{m}x{n}",
+            "paths": unique_paths_combinatorics(m, n),
+            "comb_us": round(comb_us, 3),
+            "dp1_us": round(dp1_us, 3),
+            "dp2_us": round(dp2_us, 3),
+            "speedup_comb_vs_2d": round(dp2_us / max(comb_us, 1e-6), 1),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 12 + "+")
+    lines.append(f"| {'Grid (mxn)':^10} | {'Total Paths':^16} | {'Combinatorics':^13} | {'1D DP (µs)':^13} | {'2D DP (µs)':^13} | {'Speedup':^10} |")
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 12 + "+")
+
+    for r in results:
+        paths_str = f"{r['paths']:,d}" if r['paths'] < 10**14 else f"{r['paths']:.2e}"
+        lines.append(
+            f"| {r['dimension']:^10} | {paths_str:>16} | "
+            f"{r['comb_us']:>13.3f} | {r['dp1_us']:>13.3f} | {r['dp2_us']:>13.3f} | {r['speedup_comb_vs_2d']:>9.1f}x |"
+        )
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 15 + "+" + "-" * 12 + "+")
+    return "\n".join(lines)
