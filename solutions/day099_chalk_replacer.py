@@ -341,3 +341,81 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 20 + "+" + "-" * 18 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestChalkReplacer(unittest.TestCase):
+    """Comprehensive test suite for chalk replacer solvers."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.chalkReplacer([5, 1, 5], 22), 0)
+        self.assertEqual(sol.chalkReplacer([3, 4, 1, 2], 25), 1)
+
+    def test_linear_and_binary_search_equivalence(self):
+        test_cases = [
+            ([5, 1, 5], 22),
+            ([3, 4, 1, 2], 25),
+            ([1], 100),
+            ([7, 2, 8, 3, 5], 0),
+            ([7, 2, 8, 3, 5], 7),
+            ([7, 2, 8, 3, 5], 9),
+            ([7, 2, 8, 3, 5], 24),
+            ([7, 2, 8, 3, 5], 25),
+            ([1, 2, 3], 10**12),
+        ]
+        for chalk, k in test_cases:
+            lin = chalk_replacer_linear(chalk, k)
+            bs = chalk_replacer_binary_search(chalk, k)
+            self.assertEqual(lin, bs, f"Mismatch on chalk={chalk}, k={k}: linear={lin}, bs={bs}")
+
+    def test_single_student(self):
+        self.assertEqual(chalk_replacer_linear([42], 0), 0)
+        self.assertEqual(chalk_replacer_linear([42], 41), 0)
+        self.assertEqual(chalk_replacer_linear([42], 42), 0)
+        self.assertEqual(chalk_replacer_linear([42], 1000), 0)
+
+    def test_exact_multiples_of_total(self):
+        chalk = [2, 3, 5]  # sum = 10
+        self.assertEqual(chalk_replacer_linear(chalk, 10), 0)
+        self.assertEqual(chalk_replacer_linear(chalk, 20), 0)
+        self.assertEqual(chalk_replacer_linear(chalk, 30), 0)
+
+    def test_simulation_tracker(self):
+        steps = simulate_chalk_rounds([3, 4, 1, 2], 25)
+        self.assertTrue(len(steps) > 0)
+        self.assertEqual(steps[-1]["status"], "REPLACE_CHALK")
+        self.assertEqual(steps[-1]["student"], 1)
+
+    def test_metrics_collection(self):
+        metrics = chalk_replacer_with_metrics([3, 4, 1, 2], 25)
+        self.assertEqual(metrics["replacer_student_index"], 1)
+        self.assertEqual(metrics["full_rounds_completed"], 2)
+        self.assertEqual(metrics["remaining_chalk_last_round"], 5)
+        self.assertIn("elapsed_us", metrics)
+
+    def test_validation_errors(self):
+        with self.assertRaises(TypeError):
+            chalk_replacer_linear("invalid", 10)  # type: ignore
+        with self.assertRaises(ValueError):
+            chalk_replacer_linear([], 10)
+        with self.assertRaises(TypeError):
+            chalk_replacer_linear([1, 2], "10")  # type: ignore
+        with self.assertRaises(ValueError):
+            chalk_replacer_linear([1, 2], -5)
+        with self.assertRaises(ValueError):
+            chalk_replacer_linear([1, 0, 3], 10)
+        with self.assertRaises(ValueError):
+            chalk_replacer_linear([1, -2, 3], 10)
+
+    def test_visualizer_and_benchmark(self):
+        vis = visualize_chalk_consumption([3, 4, 1, 2], 25)
+        self.assertIn("CHALK CONSUMPTION TIMELINE", vis)
+        self.assertIn("Student 1 must replace the chalk", vis)
+
+        bench = benchmark_chalk_replacer_algorithms([50], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Students (n)", tbl)
