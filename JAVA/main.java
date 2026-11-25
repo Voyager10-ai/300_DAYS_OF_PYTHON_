@@ -2071,6 +2071,24 @@ import java.util.*;
 //     }
 // }
 
+// Java Stock with Transaction Fee Practice (Day 101)
+// class StockWithFeePractice {
+//     // State Machine DP: O(n) time, O(1) space
+//     public static int maxProfit(int[] prices, int fee) {
+//         int hold = -prices[0];
+//         int cash = 0;
+//         for (int i = 1; i < prices.length; i++) {
+//             hold = Math.max(hold, cash - prices[i]);
+//             cash = Math.max(cash, hold + prices[i] - fee);
+//         }
+//         return cash;
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(maxProfit(new int[]{1, 3, 2, 8, 4, 9}, 2)); // 8
+//         System.out.println(maxProfit(new int[]{1, 3, 7, 5, 10, 3}, 3)); // 6
+//     }
+// }
+
 public class main{
 
 

@@ -1,6 +1,6 @@
 {
     "total_problems": 282,
-    "current_day": 100,
+    "current_day": 101,
     "problems": [
         {
             "day": 1,
@@ -505,7 +505,7 @@
         {
             "day": 101,
             "title": "Best Time to Buy and Sell Stock with Transaction Fee",
-            "status": "pending"
+            "status": "done"
         },
         {
             "day": 102,

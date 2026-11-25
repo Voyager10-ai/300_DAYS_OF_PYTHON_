@@ -103,6 +103,7 @@ Tracking my consistency and growth in Python problem solving — one problem a d
 - Day 98: Maximum Area of a Piece of Cake After Horizontal and Vertical Cuts
 - Day 99: Find the Student that Will Replace the Chalk
 - Day 100: Unique Paths
+- Day 101: Best Time to Buy and Sell Stock with Transaction Fee
 
 
 

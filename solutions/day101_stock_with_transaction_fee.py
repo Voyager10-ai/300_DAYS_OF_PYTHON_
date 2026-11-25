@@ -416,3 +416,36 @@ class TestStockWithFee(unittest.TestCase):
         bench = benchmark_stock_algorithms([50], iterations=5)
         table = format_benchmark_table(bench)
         self.assertIn("Days (n)", table)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 101."""
+    prices = [1, 3, 2, 8, 4, 9]
+    fee = 2
+
+    print("\n" + "=" * 76)
+    print("DAY 101: STOCK TRADING WITH TRANSACTION FEE (LEETCODE 714)")
+    print("=" * 76)
+
+    print("\n[1] Trade Decision Chart:")
+    print(visualize_stock_trades(prices, fee))
+
+    print("\n[2] Detailed Trade Ledger Reconstructed:")
+    trades = reconstruct_trade_history(prices, fee)
+    for i, t in enumerate(trades, 1):
+        print(f"    Trade #{i}: Buy Day {t['buy_day']} (${t['buy_price']}) -> "
+              f"Sell Day {t['sell_day']} (${t['sell_price']}) | Fee ${t['fee']} -> "
+              f"Net Profit: ${t['net_profit']}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_stock_algorithms([1_000, 10_000, 50_000, 100_000], iterations=50)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()
