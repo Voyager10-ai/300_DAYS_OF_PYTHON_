@@ -115,3 +115,99 @@ class Solution:
 
     def maxProfit(self, prices: List[int], fee: int) -> int:
         return max_profit_dp(prices, fee)
+
+
+
+# ─── 2. Greedy Minimum-Tracking & Trade Ledger Reconstructor ─────────────────
+
+
+def max_profit_greedy(prices: List[int], fee: int) -> int:
+    """
+    Greedy tracking of optimal buy price with transaction fee offset.
+
+    When price drops below effective buy price, we reset buy = price.
+    When price exceeds buy + fee, we realize partial/full profit and set
+    buy = price - fee (enabling continuation of the position without double-charging fee).
+
+    Time Complexity: O(n)
+    Space Complexity: O(1)
+    """
+    _validate_inputs(prices, fee)
+
+    buy = prices[0]
+    total_profit = 0
+
+    for p in prices[1:]:
+        if p < buy:
+            buy = p
+        elif p > buy + fee:
+            total_profit += p - buy - fee
+            buy = p - fee
+
+    return total_profit
+
+
+def reconstruct_trade_history(prices: List[int], fee: int) -> List[Dict[str, Any]]:
+    """
+    Reconstructs complete trade ledger with buy days, sell days, and net profits.
+
+    Args:
+        prices: Daily stock prices.
+        fee: Transaction fee.
+
+    Returns:
+        List of transaction records.
+    """
+    _validate_inputs(prices, fee)
+    trades: List[Dict[str, Any]] = []
+
+    buy_day = 0
+    buy_price = prices[0]
+    in_position = False
+    peak_day = 0
+    peak_price = 0
+
+    for day, p in enumerate(prices):
+        if not in_position:
+            if p < buy_price:
+                buy_day = day
+                buy_price = p
+            elif p > buy_price + fee:
+                in_position = True
+                peak_day = day
+                peak_price = p
+        else:
+            if p > peak_price:
+                peak_day = day
+                peak_price = p
+            elif p < peak_price - fee:
+                # Sell at peak
+                net_profit = peak_price - buy_price - fee
+                trades.append({
+                    "buy_day": buy_day,
+                    "buy_price": buy_price,
+                    "sell_day": peak_day,
+                    "sell_price": peak_price,
+                    "fee": fee,
+                    "gross_profit": peak_price - buy_price,
+                    "net_profit": net_profit,
+                })
+                # Reset for next transaction
+                buy_day = day
+                buy_price = p
+                in_position = False
+
+    # Close any open profitable position at the end
+    if in_position:
+        net_profit = peak_price - buy_price - fee
+        trades.append({
+            "buy_day": buy_day,
+            "buy_price": buy_price,
+            "sell_day": peak_day,
+            "sell_price": peak_price,
+            "fee": fee,
+            "gross_profit": peak_price - buy_price,
+            "net_profit": net_profit,
+        })
+
+    return trades
