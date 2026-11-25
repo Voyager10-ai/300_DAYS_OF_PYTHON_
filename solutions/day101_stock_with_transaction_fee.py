@@ -333,3 +333,86 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestStockWithFee(unittest.TestCase):
+    """Comprehensive test suite for stock trading with fee solvers."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.maxProfit([1, 3, 2, 8, 4, 9], 2), 8)
+        self.assertEqual(sol.maxProfit([1, 3, 7, 5, 10, 3], 3), 6)
+
+    def test_dp_and_greedy_equivalence(self):
+        test_cases = [
+            ([1, 3, 2, 8, 4, 9], 2),
+            ([1, 3, 7, 5, 10, 3], 3),
+            ([1, 4, 6, 2, 8, 3, 10, 14], 2),
+            ([10, 20, 30, 40], 5),
+            ([50, 40, 30, 20, 10], 2),
+            ([5, 5, 5, 5], 1),
+            ([1, 2], 0),
+            ([1, 2], 5),
+        ]
+        for prices, fee in test_cases:
+            dp_res = max_profit_dp(prices, fee)
+            greedy_res = max_profit_greedy(prices, fee)
+            self.assertEqual(dp_res, greedy_res, f"Mismatch on prices={prices}, fee={fee}")
+
+    def test_zero_profit_scenarios(self):
+        # Strictly decreasing
+        self.assertEqual(max_profit_dp([10, 8, 6, 4, 2], 1), 0)
+        # All equal
+        self.assertEqual(max_profit_dp([7, 7, 7, 7], 1), 0)
+        # Fee too high
+        self.assertEqual(max_profit_dp([1, 5, 2, 6], 10), 0)
+
+    def test_single_day(self):
+        self.assertEqual(max_profit_dp([100], 2), 0)
+        self.assertEqual(max_profit_greedy([100], 2), 0)
+
+    def test_zero_fee(self):
+        # Best Time to Buy and Sell Stock II equivalent
+        self.assertEqual(max_profit_dp([1, 2, 3, 4, 5], 0), 4)
+        self.assertEqual(max_profit_dp([7, 1, 5, 3, 6, 4], 0), 7)
+
+    def test_trade_ledger_reconstruction(self):
+        prices = [1, 3, 2, 8, 4, 9]
+        fee = 2
+        trades = reconstruct_trade_history(prices, fee)
+        self.assertEqual(len(trades), 2)
+        total_trade_profit = sum(t["net_profit"] for t in trades)
+        self.assertEqual(total_trade_profit, max_profit_dp(prices, fee))
+
+    def test_metrics_collection(self):
+        metrics = max_profit_with_metrics([1, 3, 2, 8, 4, 9], 2)
+        self.assertEqual(metrics["max_profit"], 8)
+        self.assertEqual(metrics["total_days"], 6)
+        self.assertEqual(metrics["transaction_fee"], 2)
+        self.assertIn("elapsed_us", metrics)
+
+    def test_validation_errors(self):
+        with self.assertRaises(ValueError):
+            max_profit_dp([], 2)
+        with self.assertRaises(ValueError):
+            max_profit_dp([1, 2], -1)
+        with self.assertRaises(TypeError):
+            max_profit_dp("invalid", 2)  # type: ignore
+        with self.assertRaises(TypeError):
+            max_profit_dp([1, 2], "2")  # type: ignore
+        with self.assertRaises(ValueError):
+            max_profit_dp([1, -5, 3], 2)
+
+    def test_visualizer_and_benchmark(self):
+        chart = visualize_stock_trades([1, 3, 2, 8, 4, 9], 2)
+        self.assertIn("STOCK TRADING WITH TRANSACTION FEE", chart)
+        self.assertIn("🟢 BUY STOCK", chart)
+        self.assertIn("🔴 SELL STOCK", chart)
+
+        bench = benchmark_stock_algorithms([50], iterations=5)
+        table = format_benchmark_table(bench)
+        self.assertIn("Days (n)", table)
