@@ -1,0 +1,144 @@
+# Day 102: Valid Sudoku (LeetCode 36)
+#
+# Problem:
+#   Determine if a 9 x 9 Sudoku board is valid. Only the filled cells need to be
+#   validated according to the following rules:
+#     1. Each row must contain the digits 1-9 without repetition.
+#     2. Each column must contain the digits 1-9 without repetition.
+#     3. Each of the nine 3 x 3 sub-boxes of the grid must contain the digits 1-9
+#        without repetition.
+#
+#   Note:
+#     - A Sudoku board (partially filled) could be valid but is not necessarily solvable.
+#     - Only the filled cells need to be validated according to the mentioned rules.
+#
+# Mathematical Insight:
+#   For every cell (r, c) with digit d:
+#     - Row index: r (0 <= r < 9)
+#     - Column index: c (0 <= c < 9)
+#     - 3x3 Box index: (r // 3) * 3 + (c // 3) (0 <= box < 9)
+#   We can use HashSets or 9-bit bitmasks to track seen digits in O(1) time per cell.
+#   Total board cells = 81 -> Constant Time Complexity O(1), Constant Space O(1).
+
+import time
+import unittest
+from typing import List, Dict, Any, Set, Tuple, Optional
+
+
+# ─── 1. Validation & Core Solvers (LeetCode 36) ───────────────────────────────
+
+
+def _validate_board_format(board: List[List[str]]) -> None:
+    """Validates that board is a 9x9 matrix containing '.' or digits '1'-'9'."""
+    if not isinstance(board, list) or len(board) != 9:
+        raise ValueError(f"Board must be a list of 9 rows, got {type(board).__name__} of length {len(board) if isinstance(board, list) else 'N/A'}")
+
+    valid_chars = set("123456789.")
+    for r_idx, row in enumerate(board):
+        if not isinstance(row, list) or len(row) != 9:
+            raise ValueError(f"Row {r_idx} must have exactly 9 columns")
+        for c_idx, val in enumerate(row):
+            if not isinstance(val, str) or val not in valid_chars:
+                raise ValueError(f"Invalid cell value '{val}' at ({r_idx}, {c_idx}); must be '.' or '1'-'9'")
+
+
+def is_valid_sudoku_hashset(board: List[List[str]]) -> bool:
+    """
+    Validates a 9x9 Sudoku board using sets in a single pass.
+
+    Time Complexity: O(1) (fixed 81 operations)
+    Space Complexity: O(1) (fixed sets bounded by 9 elements each)
+    """
+    _validate_board_format(board)
+
+    rows: List[Set[str]] = [set() for _ in range(9)]
+    cols: List[Set[str]] = [set() for _ in range(9)]
+    boxes: List[Set[str]] = [set() for _ in range(9)]
+
+    for r in range(9):
+        for c in range(9):
+            val = board[r][c]
+            if val == ".":
+                continue
+
+            box_idx = (r // 3) * 3 + (c // 3)
+
+            if val in rows[r] or val in cols[c] or val in boxes[box_idx]:
+                return False
+
+            rows[r].add(val)
+            cols[c].add(val)
+            boxes[box_idx].add(val)
+
+    return True
+
+
+def is_valid_sudoku_bitmask(board: List[List[str]]) -> bool:
+    """
+    Validates a 9x9 Sudoku board using bitwise integer bitmasks.
+
+    Each row, col, and 3x3 box is represented by an integer bitmask where
+    the digit d sets bit (1 << int(d)).
+
+    Time Complexity: O(1)
+    Space Complexity: O(1) (only 27 integer variables)
+    """
+    _validate_board_format(board)
+
+    row_masks = [0] * 9
+    col_masks = [0] * 9
+    box_masks = [0] * 9
+
+    for r in range(9):
+        for c in range(9):
+            val = board[r][c]
+            if val == ".":
+                continue
+
+            d = ord(val) - ord('0')
+            bit = 1 << d
+            box_idx = (r // 3) * 3 + (c // 3)
+
+            if (row_masks[r] & bit) or (col_masks[c] & bit) or (box_masks[box_idx] & bit):
+                return False
+
+            row_masks[r] |= bit
+            col_masks[c] |= bit
+            box_masks[box_idx] |= bit
+
+    return True
+
+
+def validate_sudoku_with_metrics(board: List[List[str]]) -> Dict[str, Any]:
+    """
+    Validates the Sudoku board and captures filled cell count and execution metrics.
+
+    Returns:
+        Dictionary containing is_valid, filled_cells, empty_cells, and elapsed_us.
+    """
+    start_time = time.perf_counter()
+    _validate_board_format(board)
+
+    filled_count = 0
+    for r in range(9):
+        for c in range(9):
+            if board[r][c] != ".":
+                filled_count += 1
+
+    valid = is_valid_sudoku_bitmask(board)
+    elapsed_us = (time.perf_counter() - start_time) * 1_000_000
+
+    return {
+        "is_valid": valid,
+        "filled_cells": filled_count,
+        "empty_cells": 81 - filled_count,
+        "fill_percentage": round((filled_count / 81) * 100, 1),
+        "elapsed_us": round(elapsed_us, 3),
+    }
+
+
+class Solution:
+    """LeetCode 36: Valid Sudoku."""
+
+    def isValidSudoku(self, board: List[List[str]]) -> bool:
+        return is_valid_sudoku_bitmask(board)
