@@ -211,3 +211,125 @@ def reconstruct_trade_history(prices: List[int], fee: int) -> List[Dict[str, Any
         })
 
     return trades
+
+
+
+# ─── 3. ASCII Trade Chart Visualizer & Benchmark Suite ───────────────────────
+
+
+def visualize_stock_trades(prices: List[int], fee: int) -> str:
+    """
+    Renders an ASCII chart tracing daily stock prices, transitions, and trade points.
+
+    Args:
+        prices: Daily stock prices.
+        fee: Transaction fee.
+
+    Returns:
+        Formatted ASCII multi-line visualization.
+    """
+    _validate_inputs(prices, fee)
+    total_profit = max_profit_dp(prices, fee)
+    trades = reconstruct_trade_history(prices, fee)
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append(f"STOCK TRADING WITH TRANSACTION FEE VISUALIZER (Fee: ${fee})")
+    lines.append(f"Prices: {prices} | Total Realized Net Profit: ${total_profit}")
+    lines.append("=" * 76)
+
+    # Map buy and sell days for tagging
+    buy_days = {t["buy_day"]: t for t in trades}
+    sell_days = {t["sell_day"]: t for t in trades}
+
+    header = f"{'Day':<5} | {'Price':<8} | {'Signal / Action':<22} | {'Trade Details'}"
+    lines.append(header)
+    lines.append("-" * 76)
+
+    for day, p in enumerate(prices):
+        if day in buy_days:
+            t = buy_days[day]
+            action = "🟢 BUY STOCK"
+            detail = f"Enter long @ ${p} (Target exit day {t['sell_day']})"
+        elif day in sell_days:
+            t = sell_days[day]
+            action = "🔴 SELL STOCK"
+            detail = f"Exit @ ${p} (Gross +${t['gross_profit']}, Net +${t['net_profit']})"
+        else:
+            action = "⚪ HOLD / PASS"
+            detail = f"No trade action (Market @ ${p})"
+
+        lines.append(f"Day {day:<2d} | ${p:<7d} | {action:<22} | {detail}")
+
+    lines.append("-" * 76)
+    lines.append(f"SUMMARY: {len(trades)} completed trade(s) yielding ${total_profit} net profit after fees.")
+    lines.append("=" * 76)
+    return "\n".join(lines)
+
+
+def benchmark_stock_algorithms(
+    sizes: Optional[List[int]] = None,
+    iterations: int = 100,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks DP vs Greedy algorithms across various price series lengths.
+
+    Args:
+        sizes: Array lengths to benchmark.
+        iterations: Number of test iterations per size.
+
+    Returns:
+        List of benchmark metric dictionaries.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [1_000, 10_000, 50_000, 100_000]
+
+    fee = 2
+    results: List[Dict[str, Any]] = []
+
+    for n in sizes:
+        # Generate random walk price series
+        prices = [100]
+        for _ in range(n - 1):
+            delta = random.randint(-5, 6)
+            prices.append(max(1, prices[-1] + delta))
+
+        # 1. DP State Machine
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            max_profit_dp(prices, fee)
+        dp_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. Greedy Minimum Tracking
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            max_profit_greedy(prices, fee)
+        greedy_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "num_days": n,
+            "max_profit": max_profit_dp(prices, fee),
+            "dp_us": round(dp_us, 2),
+            "greedy_us": round(greedy_us, 2),
+            "days_per_ms": round(n / max(dp_us / 1000, 1e-6)),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+")
+    lines.append(f"| {'Days (n)':^12} | {'Max Profit ($)':^14} | {'DP (µs)':^14} | {'Greedy (µs)':^14} | {'Days / ms':^14} |")
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['num_days']:>12,d} | {r['max_profit']:>14,d} | "
+            f"{r['dp_us']:>14.2f} | {r['greedy_us']:>14.2f} | {r['days_per_ms']:>14,d} |"
+        )
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 16 + "+")
+    return "\n".join(lines)
