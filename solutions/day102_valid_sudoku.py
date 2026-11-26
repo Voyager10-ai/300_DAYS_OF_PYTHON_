@@ -142,3 +142,120 @@ class Solution:
 
     def isValidSudoku(self, board: List[List[str]]) -> bool:
         return is_valid_sudoku_bitmask(board)
+
+
+
+# ─── 2. Conflict Locator & Cell Candidate Generator ──────────────────────────
+
+
+def find_sudoku_conflicts(board: List[List[str]]) -> List[Dict[str, Any]]:
+    """
+    Identifies all duplicate digit violations across rows, columns, and 3x3 boxes.
+
+    Returns:
+        List of conflict dictionaries detailing conflict type, index, digit, and cell coordinates.
+    """
+    _validate_board_format(board)
+    conflicts: List[Dict[str, Any]] = []
+
+    # 1. Check rows
+    for r in range(9):
+        seen: Dict[str, List[Tuple[int, int]]] = {}
+        for c in range(9):
+            val = board[r][c]
+            if val != ".":
+                seen.setdefault(val, []).append((r, c))
+        for digit, pos in seen.items():
+            if len(pos) > 1:
+                conflicts.append({
+                    "scope": "row",
+                    "index": r,
+                    "digit": digit,
+                    "occurrences": len(pos),
+                    "positions": pos,
+                })
+
+    # 2. Check columns
+    for c in range(9):
+        seen = {}
+        for r in range(9):
+            val = board[r][c]
+            if val != ".":
+                seen.setdefault(val, []).append((r, c))
+        for digit, pos in seen.items():
+            if len(pos) > 1:
+                conflicts.append({
+                    "scope": "column",
+                    "index": c,
+                    "digit": digit,
+                    "occurrences": len(pos),
+                    "positions": pos,
+                })
+
+    # 3. Check 3x3 boxes
+    for b in range(9):
+        seen = {}
+        top_r = (b // 3) * 3
+        left_c = (b % 3) * 3
+        for dr in range(3):
+            for dc in range(3):
+                r = top_r + dr
+                c = left_c + dc
+                val = board[r][c]
+                if val != ".":
+                    seen.setdefault(val, []).append((r, c))
+        for digit, pos in seen.items():
+            if len(pos) > 1:
+                conflicts.append({
+                    "scope": "box",
+                    "index": b,
+                    "digit": digit,
+                    "occurrences": len(pos),
+                    "positions": pos,
+                })
+
+    return conflicts
+
+
+def get_cell_candidates(board: List[List[str]], row: int, col: int) -> Set[str]:
+    """
+    Returns valid digits ('1'-'9') that can legally be placed at (row, col).
+
+    Args:
+        board: 9x9 Sudoku board.
+        row: Row index 0..8.
+        col: Column index 0..8.
+
+    Returns:
+        Set of candidate digit strings.
+    """
+    _validate_board_format(board)
+    if not (0 <= row < 9 and 0 <= col < 9):
+        raise ValueError(f"Coordinates ({row}, {col}) out of 9x9 board bounds")
+
+    if board[row][col] != ".":
+        return set()
+
+    used: Set[str] = set()
+
+    # Digits in same row
+    for c in range(9):
+        if board[row][c] != ".":
+            used.add(board[row][c])
+
+    # Digits in same column
+    for r in range(9):
+        if board[r][col] != ".":
+            used.add(board[r][col])
+
+    # Digits in same 3x3 box
+    top_r = (row // 3) * 3
+    left_c = (col // 3) * 3
+    for dr in range(3):
+        for dc in range(3):
+            val = board[top_r + dr][left_c + dc]
+            if val != ".":
+                used.add(val)
+
+    all_digits = set("123456789")
+    return all_digits - used
