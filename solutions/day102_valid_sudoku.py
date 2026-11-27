@@ -373,3 +373,109 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 18 + "+" + "-" * 12 + "+" + "-" * 18 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestValidSudoku(unittest.TestCase):
+    """Comprehensive test suite for 9x9 Sudoku validation solvers."""
+
+    def setUp(self):
+        self.valid_board = [
+            ["5", "3", ".", ".", "7", ".", ".", ".", "."],
+            ["6", ".", ".", "1", "9", "5", ".", ".", "."],
+            [".", "9", "8", ".", ".", ".", ".", "6", "."],
+            ["8", ".", ".", ".", "6", ".", ".", ".", "3"],
+            ["4", ".", ".", "8", ".", "3", ".", ".", "1"],
+            ["7", ".", ".", ".", "2", ".", ".", ".", "6"],
+            [".", "6", ".", ".", ".", ".", "2", "8", "."],
+            [".", ".", ".", "4", "1", "9", ".", ".", "5"],
+            [".", ".", ".", ".", "8", ".", ".", "7", "9"],
+        ]
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertTrue(sol.isValidSudoku(self.valid_board))
+
+        # Invalid board with duplicate '8' in col 0 and top-left box
+        invalid_board = [row[:] for row in self.valid_board]
+        invalid_board[0][0] = "8"
+        self.assertFalse(sol.isValidSudoku(invalid_board))
+
+    def test_bitmask_and_hashset_equivalence(self):
+        self.assertEqual(
+            is_valid_sudoku_hashset(self.valid_board),
+            is_valid_sudoku_bitmask(self.valid_board),
+        )
+
+        # Row duplicate
+        row_dup = [row[:] for row in self.valid_board]
+        row_dup[0][1] = "5"
+        self.assertFalse(is_valid_sudoku_hashset(row_dup))
+        self.assertFalse(is_valid_sudoku_bitmask(row_dup))
+
+    def test_empty_and_full_board(self):
+        empty_board = [["."] * 9 for _ in range(9)]
+        self.assertTrue(is_valid_sudoku_bitmask(empty_board))
+
+        # Valid complete board
+        complete_valid = [
+            ["5", "3", "4", "6", "7", "8", "9", "1", "2"],
+            ["6", "7", "2", "1", "9", "5", "3", "4", "8"],
+            ["1", "9", "8", "3", "4", "2", "5", "6", "7"],
+            ["8", "5", "9", "7", "6", "1", "4", "2", "3"],
+            ["4", "2", "6", "8", "5", "3", "7", "9", "1"],
+            ["7", "1", "3", "9", "2", "4", "8", "5", "6"],
+            ["9", "6", "1", "5", "3", "7", "2", "8", "4"],
+            ["2", "8", "7", "4", "1", "9", "6", "3", "5"],
+            ["3", "4", "5", "2", "8", "6", "1", "7", "9"],
+        ]
+        self.assertTrue(is_valid_sudoku_bitmask(complete_valid))
+
+    def test_conflict_locator(self):
+        dup_board = [row[:] for row in self.valid_board]
+        dup_board[0][0] = "8"
+        conflicts = find_sudoku_conflicts(dup_board)
+        self.assertTrue(len(conflicts) > 0)
+        scopes = {c["scope"] for c in conflicts}
+        self.assertIn("column", scopes)
+        self.assertIn("box", scopes)
+
+    def test_cell_candidate_generator(self):
+        candidates = get_cell_candidates(self.valid_board, 0, 2)
+        self.assertEqual(candidates, {"1", "2", "4"})
+
+        # Filled cell returns empty set
+        self.assertEqual(get_cell_candidates(self.valid_board, 0, 0), set())
+
+    def test_metrics_collection(self):
+        res = validate_sudoku_with_metrics(self.valid_board)
+        self.assertTrue(res["is_valid"])
+        self.assertGreater(res["filled_cells"], 0)
+        self.assertIn("elapsed_us", res)
+
+    def test_validation_errors(self):
+        with self.assertRaises(ValueError):
+            is_valid_sudoku_bitmask([["."] * 9] * 8)  # Only 8 rows
+        with self.assertRaises(ValueError):
+            bad_row = [["."] * 8 for _ in range(9)]  # 8 columns
+            is_valid_sudoku_bitmask(bad_row)
+        with self.assertRaises(ValueError):
+            bad_char = [row[:] for row in self.valid_board]
+            bad_char[0][0] = "0"  # '0' is invalid
+            is_valid_sudoku_bitmask(bad_char)
+        with self.assertRaises(ValueError):
+            bad_char = [row[:] for row in self.valid_board]
+            bad_char[0][0] = "X"
+            is_valid_sudoku_bitmask(bad_char)
+
+    def test_visualizer_and_benchmark(self):
+        vis = visualize_sudoku_board(self.valid_board)
+        self.assertIn("SUDOKU 9x9 BOARD", vis)
+        self.assertIn("VALID", vis)
+
+        bench = benchmark_sudoku_algorithms(iterations=10)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Bitmask (µs)", tbl)
