@@ -1,6 +1,6 @@
 {
     "total_problems": 282,
-    "current_day": 101,
+    "current_day": 102,
     "problems": [
         {
             "day": 1,
@@ -510,7 +510,7 @@
         {
             "day": 102,
             "title": "Valid Sudoku",
-            "status": "pending"
+            "status": "done"
         },
         {
             "day": 103,

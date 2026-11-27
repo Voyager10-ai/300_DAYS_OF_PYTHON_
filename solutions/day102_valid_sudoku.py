@@ -479,3 +479,44 @@ class TestValidSudoku(unittest.TestCase):
         bench = benchmark_sudoku_algorithms(iterations=10)
         tbl = format_benchmark_table(bench)
         self.assertIn("Bitmask (µs)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 102."""
+    board = [
+        ["5", "3", ".", ".", "7", ".", ".", ".", "."],
+        ["6", ".", ".", "1", "9", "5", ".", ".", "."],
+        [".", "9", "8", ".", ".", ".", ".", "6", "."],
+        ["8", ".", ".", ".", "6", ".", ".", ".", "3"],
+        ["4", ".", ".", "8", ".", "3", ".", ".", "1"],
+        ["7", ".", ".", ".", "2", ".", ".", ".", "6"],
+        [".", "6", ".", ".", ".", ".", "2", "8", "."],
+        [".", ".", ".", "4", "1", "9", ".", ".", "5"],
+        [".", ".", ".", ".", "8", ".", ".", "7", "9"],
+    ]
+
+    print("\n" + "=" * 76)
+    print("DAY 102: VALID SUDOKU (LEETCODE 36)")
+    print("=" * 76)
+
+    print("\n[1] 9x9 Board Visualization:")
+    print(visualize_sudoku_board(board))
+
+    print("\n[2] Cell Candidates Analysis:")
+    sample_cells = [(0, 2), (2, 0), (4, 4)]
+    for r, c in sample_cells:
+        cand = sorted(get_cell_candidates(board, r, c))
+        print(f"    Candidates for cell ({r}, {c}): {cand}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_sudoku_algorithms(iterations=1000)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()
