@@ -226,3 +226,134 @@ def simulate_external_stream_intersection(
                     return intersection
 
     return intersection
+
+
+
+# ─── 3. ASCII Overlap Histogram Visualizer & Benchmark Suite ─────────────────
+
+
+def visualize_array_intersection(nums1: List[int], nums2: List[int]) -> str:
+    """
+    Renders an ASCII frequency overlap diagram showing element distributions across arrays.
+
+    Args:
+        nums1: First array.
+        nums2: Second array.
+
+    Returns:
+        Formatted ASCII multi-line diagram.
+    """
+    _validate_arrays(nums1, nums2)
+    c1 = Counter(nums1)
+    c2 = Counter(nums2)
+    all_keys = sorted(set(c1.keys()) | set(c2.keys()))
+    inter = sorted(intersect_hash_map(nums1, nums2))
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append("ARRAY MULTISET INTERSECTION HISTOGRAM")
+    lines.append(f"nums1 size: {len(nums1)} | nums2 size: {len(nums2)} | Intersection size: {len(inter)}")
+    lines.append("=" * 76)
+
+    header = f"{'Value':<8} | {'nums1 Freq':<14} | {'nums2 Freq':<14} | {'Overlap (min)':<14} | {'Visual Overlap'}"
+    lines.append(header)
+    lines.append("-" * 76)
+
+    for k in all_keys:
+        f1 = c1.get(k, 0)
+        f2 = c2.get(k, 0)
+        overlap = min(f1, f2)
+
+        bar1 = "■" * min(f1, 10)
+        bar2 = "▲" * min(f2, 10)
+        bar_over = "★" * min(overlap, 10)
+
+        lines.append(
+            f"{k:<8d} | {f1:<3d} {bar1:<10} | {f2:<3d} {bar2:<10} | "
+            f"{overlap:<3d} {bar_over:<10} | min({f1}, {f2}) = {overlap}"
+        )
+
+    lines.append("-" * 76)
+    lines.append(f"RESULTING INTERSECTION: {inter}")
+    lines.append("=" * 76)
+    return "\n".join(lines)
+
+
+def benchmark_intersection_algorithms(
+    sizes: Optional[List[Tuple[int, int]]] = None,
+    iterations: int = 100,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks Hash Map vs Two Pointers vs Binary Search across varying array scales.
+
+    Args:
+        sizes: List of (len(nums1), len(nums2)) pairs.
+        iterations: Number of test iterations.
+
+    Returns:
+        List of benchmark metric dictionaries.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [(100, 100), (100, 1_000), (100, 10_000), (1_000, 10_000)]
+
+    results: List[Dict[str, Any]] = []
+
+    for n1, n2 in sizes:
+        nums1 = [random.randint(1, 100) for _ in range(n1)]
+        nums2 = [random.randint(1, 100) for _ in range(n2)]
+
+        # 1. Hash Map
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            intersect_hash_map(nums1, nums2)
+        hash_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. Two Pointers (Unsorted)
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            intersect_two_pointers(nums1, nums2, is_sorted=False)
+        two_ptr_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 3. Two Pointers (Pre-sorted)
+        s1 = sorted(nums1)
+        s2 = sorted(nums2)
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            intersect_two_pointers(s1, s2, is_sorted=True)
+        presorted_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 4. Binary Search
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            intersect_binary_search(nums1, nums2)
+        bs_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "size": f"{n1}x{n2}",
+            "hash_map_us": round(hash_us, 2),
+            "two_pointer_us": round(two_ptr_us, 2),
+            "presorted_us": round(presorted_us, 2),
+            "binary_search_us": round(bs_us, 2),
+            "speedup_hash_vs_2ptr": round(two_ptr_us / max(hash_us, 1e-6), 2),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 18 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 12 + "+")
+    lines.append(f"| {'Scale (N x M)':^12} | {'Hash Map (µs)':^14} | {'Two Pointer (µs)':^16} | {'Pre-sorted(µs)':^14} | {'Binary Src(µs)':^14} | {'Speedup':^10} |")
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 18 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 12 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['size']:^12} | {r['hash_map_us']:>14.2f} | "
+            f"{r['two_pointer_us']:>16.2f} | {r['presorted_us']:>14.2f} | "
+            f"{r['binary_search_us']:>14.2f} | {r['speedup_hash_vs_2ptr']:>9.2f}x |"
+        )
+    lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 18 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 12 + "+")
+    return "\n".join(lines)
