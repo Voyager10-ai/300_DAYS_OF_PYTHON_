@@ -190,3 +190,115 @@ def get_duplicate_alias_stats(emails: List[str]) -> Dict[str, Any]:
         "largest_cluster_canonical": max_cluster_canon,
         "largest_cluster_size": max_cluster_size,
     }
+
+
+
+# ─── 3. ASCII Email Cluster Visualizer & Benchmark Suite ─────────────────────
+
+
+def visualize_email_clusters(emails: List[str]) -> str:
+    """
+    Renders an ASCII tree showing canonical email addresses and their mapped raw aliases.
+
+    Args:
+        emails: List of raw email strings.
+
+    Returns:
+        Formatted multi-line ASCII diagram.
+    """
+    _validate_emails_input(emails)
+    clusters = group_emails_by_canonical(emails)
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append("EMAIL CANONICALIZATION & ALIAS CLUSTERS")
+    lines.append(f"Total Emails: {len(emails)} | Unique Receiving Inboxes: {len(clusters)}")
+    lines.append("=" * 76)
+
+    for idx, (canon, aliases) in enumerate(clusters.items(), 1):
+        lines.append(f"[{idx}] Canonical Inbox: 📥 {canon}")
+        lines.append(f"    Aliases ({len(aliases)}):")
+        for alias in aliases:
+            is_identical = (alias == canon)
+            tag = "  ✔ Exact match" if is_identical else "  ↳ Filtered alias"
+            lines.append(f"       • {alias:<36} {tag}")
+        lines.append("-" * 76)
+
+    lines.append(f"RESULT: {len(clusters)} distinct email address(es) will actually receive mail.")
+    lines.append("=" * 76)
+    return "\n".join(lines)
+
+
+def benchmark_email_normalizers(
+    sizes: Optional[List[int]] = None,
+    iterations: int = 100,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks standard string-split normalizer vs single-pass stream normalizer.
+
+    Args:
+        sizes: Email list sizes to benchmark.
+        iterations: Number of test executions per size.
+
+    Returns:
+        List of benchmark metric dictionaries.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [100, 1_000, 10_000, 50_000]
+
+    domains = ["leetcode.com", "google.com", "python.org", "deepmind.com"]
+    first_names = ["alice", "bob", "charlie", "david", "emma", "frank", "grace"]
+
+    results: List[Dict[str, Any]] = []
+
+    for n in sizes:
+        test_emails = []
+        for _ in range(n):
+            name = random.choice(first_names)
+            # Add dots and pluses randomly
+            dotted = ".".join(name[i:i+2] for i in range(0, len(name), 2))
+            tag = f"+tag{random.randint(1, 99)}" if random.random() < 0.6 else ""
+            domain = random.choice(domains)
+            test_emails.append(f"{dotted}{tag}@{domain}")
+
+        # 1. Standard Split & Replace
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            for e in test_emails:
+                normalize_email(e)
+        split_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        # 2. Single-pass Stream Parser
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            for e in test_emails:
+                normalize_email_stream(e)
+        stream_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        results.append({
+            "num_emails": n,
+            "split_us": round(split_us, 2),
+            "stream_us": round(stream_us, 2),
+            "speedup_stream_vs_split": round(split_us / max(stream_us, 1e-6), 2),
+            "emails_per_ms": round(n / max(stream_us / 1000, 1e-6)),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 14 + "+" + "-" * 16 + "+")
+    lines.append(f"| {'Emails (n)':^12} | {'Split/Replace(µs)':^16} | {'Stream Parser(µs)':^16} | {'Speedup':^12} | {'Emails / ms':^14} |")
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 14 + "+" + "-" * 16 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['num_emails']:>12,d} | {r['split_us']:>16.2f} | "
+            f"{r['stream_us']:>16.2f} | {r['speedup_stream_vs_split']:>11.2f}x | {r['emails_per_ms']:>14,d} |"
+        )
+    lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 14 + "+" + "-" * 16 + "+")
+    return "\n".join(lines)
