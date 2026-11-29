@@ -431,3 +431,38 @@ class TestIntersectionOfTwoArraysII(unittest.TestCase):
         bench = benchmark_intersection_algorithms([(20, 20)], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Scale (N x M)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 104."""
+    nums1 = [4, 9, 5, 4, 4]
+    nums2 = [9, 4, 9, 8, 4]
+
+    print("\n" + "=" * 76)
+    print("DAY 104: INTERSECTION OF TWO ARRAYS II (LEETCODE 350)")
+    print("=" * 76)
+
+    print("\n[1] Frequency Overlap Histogram:")
+    print(visualize_array_intersection(nums1, nums2))
+
+    print("\n[2] Detailed Overlap Metrics:")
+    metrics = intersect_with_metrics(nums1, nums2)
+    for key, val in metrics.items():
+        if key != "frequency_breakdown":
+            print(f"    {key:<25}: {val}")
+    print("    Frequency Breakdown:")
+    for num, details in metrics["frequency_breakdown"].items():
+        print(f"       Value {num}: nums1={details['nums1_freq']}, nums2={details['nums2_freq']} -> Overlap={details['intersect_freq']}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_intersection_algorithms([(100, 100), (100, 1_000), (100, 10_000)], iterations=50)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()
