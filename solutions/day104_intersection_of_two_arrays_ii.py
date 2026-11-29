@@ -357,3 +357,77 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 14 + "+" + "-" * 16 + "+" + "-" * 18 + "+" + "-" * 16 + "+" + "-" * 16 + "+" + "-" * 12 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestIntersectionOfTwoArraysII(unittest.TestCase):
+    """Comprehensive test suite for multiset intersection solvers."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        res1 = sol.intersect([1, 2, 2, 1], [2, 2])
+        self.assertEqual(sorted(res1), [2, 2])
+
+        res2 = sol.intersect([4, 9, 5], [9, 4, 9, 8, 4])
+        self.assertEqual(sorted(res2), [4, 9])
+
+    def test_algorithm_equivalence(self):
+        test_pairs = [
+            ([1, 2, 2, 1], [2, 2]),
+            ([4, 9, 5], [9, 4, 9, 8, 4]),
+            ([1, 2, 3, 4], [5, 6, 7, 8]),
+            ([3, 1, 2], [1, 1, 1]),
+            ([-1, -2, 0, 5, 5], [-2, -2, 5, 0]),
+            ([7, 7, 7, 7], [7, 7]),
+            ([], [1, 2, 3]),
+        ]
+        for a, b in test_pairs:
+            h_res = sorted(intersect_hash_map(a, b))
+            tp_res = sorted(intersect_two_pointers(a, b))
+            bs_res = sorted(intersect_binary_search(a, b))
+            self.assertEqual(h_res, tp_res, f"Mismatch HM vs 2P on {a}, {b}")
+            self.assertEqual(h_res, bs_res, f"Mismatch HM vs BS on {a}, {b}")
+
+    def test_presorted_flag(self):
+        s1 = [1, 2, 2, 4, 9]
+        s2 = [2, 2, 5, 9, 10]
+        res = intersect_two_pointers(s1, s2, is_sorted=True)
+        self.assertEqual(res, [2, 2, 9])
+
+    def test_external_stream_simulation(self):
+        nums1 = [4, 9, 5]
+        chunks = [[9, 1], [4, 8], [9, 5]]
+        res = simulate_external_stream_intersection(nums1, chunks)
+        self.assertEqual(sorted(res), [4, 5, 9])
+
+    def test_metrics_collection(self):
+        m = intersect_with_metrics([1, 2, 2, 1], [2, 2])
+        self.assertEqual(sorted(m["intersection"]), [2, 2])
+        self.assertEqual(m["intersection_size"], 2)
+        self.assertEqual(m["len_nums1"], 4)
+        self.assertEqual(m["len_nums2"], 2)
+        self.assertIn(2, m["frequency_breakdown"])
+        self.assertEqual(m["frequency_breakdown"][2]["intersect_freq"], 2)
+        self.assertIn("elapsed_us", m)
+
+    def test_validation_errors(self):
+        with self.assertRaises(TypeError):
+            intersect_hash_map("invalid", [1, 2])  # type: ignore
+        with self.assertRaises(TypeError):
+            intersect_hash_map([1, 2], "invalid")  # type: ignore
+        with self.assertRaises(TypeError):
+            intersect_hash_map([1, "2"], [1, 2])  # type: ignore
+        with self.assertRaises(TypeError):
+            intersect_hash_map([1, 2], [1, True])  # type: ignore
+
+    def test_visualizer_and_benchmark(self):
+        diag = visualize_array_intersection([1, 2, 2], [2, 3])
+        self.assertIn("ARRAY MULTISET INTERSECTION HISTOGRAM", diag)
+        self.assertIn("RESULTING INTERSECTION", diag)
+
+        bench = benchmark_intersection_algorithms([(20, 20)], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Scale (N x M)", tbl)
