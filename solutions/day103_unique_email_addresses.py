@@ -302,3 +302,94 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 14 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 14 + "+" + "-" * 16 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestUniqueEmailAddresses(unittest.TestCase):
+    """Comprehensive test suite for Unique Email Addresses."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        ex1 = [
+            "test.email+alex@leetcode.com",
+            "test.e.mail+bob.cathy@leetcode.com",
+            "testemail+david@lee.tcode.com",
+        ]
+        self.assertEqual(sol.numUniqueEmails(ex1), 2)
+
+        ex2 = ["a@leetcode.com", "b@leetcode.com", "c@leetcode.com"]
+        self.assertEqual(sol.numUniqueEmails(ex2), 3)
+
+    def test_stream_parser_equivalence(self):
+        test_emails = [
+            "a.b.c+xyz@domain.com",
+            "first.last+promo+discount@sub.domain.org",
+            "simple@leetcode.com",
+            "d.o.t.s@complex.domain.co.uk",
+            "+tag_only@site.com",
+        ]
+        for email in test_emails:
+            std_canon = normalize_email(email)
+            stream_canon = normalize_email_stream(email)
+            self.assertEqual(
+                std_canon, stream_canon,
+                f"Mismatch for email '{email}': std='{std_canon}', stream='{stream_canon}'"
+            )
+
+    def test_domain_dots_preserved(self):
+        email = "user@mail.google.co.uk"
+        self.assertEqual(normalize_email(email), "user@mail.google.co.uk")
+        self.assertEqual(normalize_email_stream(email), "user@mail.google.co.uk")
+
+    def test_multiple_pluses_and_dots(self):
+        email = "a.l.i.c.e+tag1+tag2+tag3@example.com"
+        self.assertEqual(normalize_email(email), "alice@example.com")
+        self.assertEqual(normalize_email_stream(email), "alice@example.com")
+
+    def test_cluster_grouping(self):
+        emails = [
+            "test.email+alex@leetcode.com",
+            "testemail@leetcode.com",
+            "other@leetcode.com",
+        ]
+        clusters = group_emails_by_canonical(emails)
+        self.assertEqual(len(clusters), 2)
+        self.assertEqual(len(clusters["testemail@leetcode.com"]), 2)
+        self.assertEqual(len(clusters["other@leetcode.com"]), 1)
+
+    def test_metrics_collection(self):
+        emails = ["a.b@domain.com", "ab@domain.com", "c@domain.com"]
+        metrics = unique_emails_with_metrics(emails)
+        self.assertEqual(metrics["unique_count"], 2)
+        self.assertEqual(metrics["total_emails"], 3)
+        self.assertEqual(metrics["duplicate_count"], 1)
+        self.assertIn("elapsed_us", metrics)
+
+    def test_validation_errors(self):
+        with self.assertRaises(TypeError):
+            num_unique_emails("not a list")  # type: ignore
+        with self.assertRaises(ValueError):
+            num_unique_emails([])
+        with self.assertRaises(TypeError):
+            num_unique_emails(["valid@email.com", 123])  # type: ignore
+        with self.assertRaises(ValueError):
+            num_unique_emails(["missing_at_symbol.com"])
+        with self.assertRaises(ValueError):
+            num_unique_emails(["double@@domain.com"])
+        with self.assertRaises(ValueError):
+            num_unique_emails(["@domain.com"])
+        with self.assertRaises(ValueError):
+            num_unique_emails(["user@"])
+
+    def test_visualizer_and_benchmark(self):
+        emails = ["a.b@domain.com", "ab@domain.com"]
+        vis = visualize_email_clusters(emails)
+        self.assertIn("EMAIL CANONICALIZATION & ALIAS CLUSTERS", vis)
+        self.assertIn("ab@domain.com", vis)
+
+        bench = benchmark_email_normalizers([50], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Emails (n)", tbl)
