@@ -393,3 +393,39 @@ class TestUniqueEmailAddresses(unittest.TestCase):
         bench = benchmark_email_normalizers([50], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Emails (n)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 103."""
+    emails = [
+        "test.email+alex@leetcode.com",
+        "test.e.mail+bob.cathy@leetcode.com",
+        "testemail+david@lee.tcode.com",
+        "alex.user+work@google.com",
+        "alexuser@google.com",
+    ]
+
+    print("\n" + "=" * 76)
+    print("DAY 103: UNIQUE EMAIL ADDRESSES (LEETCODE 929)")
+    print("=" * 76)
+
+    print("\n[1] Email Canonicalization & Cluster Mapping:")
+    print(visualize_email_clusters(emails))
+
+    print("\n[2] Cluster & Duplication Metrics:")
+    stats = get_duplicate_alias_stats(emails)
+    for key, val in stats.items():
+        print(f"    {key:<30}: {val}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_email_normalizers([100, 1_000, 10_000, 50_000], iterations=50)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

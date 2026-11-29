@@ -2128,6 +2128,28 @@ import java.util.*;
 //     }
 // }
 
+// Java Unique Email Addresses Practice (Day 103)
+// class UniqueEmailAddressesPractice {
+//     // Normalization and HashSet: O(N * L) time, O(N * L) space
+//     public static int numUniqueEmails(String[] emails) {
+//         java.util.Set<String> set = new java.util.HashSet<>();
+//         for (String email : emails) {
+//             String[] parts = email.split("@");
+//             String local = parts[0].split("\\+")[0].replace(".", "");
+//             set.add(local + "@" + parts[1]);
+//         }
+//         return set.size();
+//     }
+//     public static void main(String[] args) {
+//         String[] emails = {
+//             "test.email+alex@leetcode.com",
+//             "test.e.mail+bob.cathy@leetcode.com",
+//             "testemail+david@lee.tcode.com"
+//         };
+//         System.out.println(numUniqueEmails(emails)); // 2
+//     }
+// }
+
 public class main{
 
 
