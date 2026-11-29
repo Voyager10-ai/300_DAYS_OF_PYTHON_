@@ -139,3 +139,90 @@ class Solution:
 
     def intersect(self, nums1: List[int], nums2: List[int]) -> List[int]:
         return intersect_hash_map(nums1, nums2)
+
+
+
+# ─── 2. Binary Search Intersection & External Stream Simulator ───────────────
+
+
+def intersect_binary_search(nums1: List[int], nums2: List[int]) -> List[int]:
+    """
+    Computes multiset intersection using binary search on the sorted larger array.
+
+    Ideal when one array is vastly smaller than the other (N << M).
+    Time Complexity: O(M log M + N log M) where M >= N.
+    Space Complexity: O(1) auxiliary space (beyond output).
+    """
+    _validate_arrays(nums1, nums2)
+
+    # Sort the smaller array into nums1 and larger array into nums2
+    s1 = sorted(nums1)
+    s2 = sorted(nums2)
+    if len(s1) > len(s2):
+        s1, s2 = s2, s1
+
+    intersection: List[int] = []
+    start_idx = 0
+    n2 = len(s2)
+
+    for target in s1:
+        # Binary search for first occurrence >= target starting at start_idx
+        lo = start_idx
+        hi = n2 - 1
+        found_idx = -1
+
+        while lo <= hi:
+            mid = lo + (hi - lo) // 2
+            if s2[mid] >= target:
+                if s2[mid] == target:
+                    found_idx = mid
+                hi = mid - 1
+            else:
+                lo = mid + 1
+
+        if found_idx != -1:
+            intersection.append(target)
+            start_idx = found_idx + 1
+            if start_idx >= n2:
+                break
+
+    return intersection
+
+
+def simulate_external_stream_intersection(
+    nums1: List[int],
+    nums2_chunks: Iterable[List[int]],
+) -> List[int]:
+    """
+    Simulates external disk/stream intersection when nums2 is too large to fit in memory.
+
+    Follow-up 3: nums1 frequencies are held in memory. Chunks of nums2 are streamed
+    from disk sequentially and matched against the in-memory frequency map.
+    Terminates early as soon as all elements of nums1 are satisfied.
+
+    Args:
+        nums1: Small array held in memory.
+        nums2_chunks: Iterable generator yielding chunks of nums2 from disk.
+
+    Returns:
+        List of intersected values.
+    """
+    if not isinstance(nums1, list):
+        raise TypeError(f"nums1 must be a list, got {type(nums1).__name__}")
+
+    counts = Counter(nums1)
+    remaining_to_find = len(nums1)
+    intersection: List[int] = []
+
+    for chunk in nums2_chunks:
+        if not isinstance(chunk, list):
+            raise TypeError("Stream chunk must be a list of integers")
+        for num in chunk:
+            if counts.get(num, 0) > 0:
+                intersection.append(num)
+                counts[num] -= 1
+                remaining_to_find -= 1
+                if remaining_to_find == 0:
+                    return intersection
+
+    return intersection
