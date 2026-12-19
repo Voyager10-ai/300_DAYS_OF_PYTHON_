@@ -289,3 +289,80 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestBalancedString(unittest.TestCase):
+    """Comprehensive test suite for Replace the Substring for Balanced String."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.balancedString("QWER"), 0)
+        self.assertEqual(sol.balancedString("QQWE"), 1)
+        self.assertEqual(sol.balancedString("QQQW"), 2)
+        self.assertEqual(sol.balancedString("QQQQ"), 3)
+
+    def test_sliding_window_matches_brute_force(self):
+        cases = [
+            "QWER",
+            "QQWE",
+            "QQQW",
+            "QQQQ",
+            "WQWRQQQW",
+            "WWEQERQWQWWRWWERQWEQ",
+            "QQQQWWWWEEEERRRR",
+            "QERWQERWQQWW",
+        ]
+        for s in cases:
+            self.assertEqual(
+                balanced_string_min_length(s),
+                balanced_string_brute_force(s),
+                f"Mismatch for s='{s}'",
+            )
+
+    def test_construct_balanced_string(self):
+        for s in ("QWER", "QQWE", "QQQW", "QQQQ", "WQWRQQQW"):
+            out = construct_balanced_string(s)
+            self.assertEqual(len(out), len(s))
+            counts = Counter(out)
+            target = len(s) // 4
+            for ch in VALID_CHARS:
+                self.assertEqual(counts[ch], target)
+
+    def test_optimal_window_locator(self):
+        self.assertIsNone(find_optimal_replacement_window("QWER"))
+        win = find_optimal_replacement_window("QQQW")
+        self.assertIsNotNone(win)
+        left, right, sub = win  # type: ignore
+        self.assertEqual(right - left + 1, 2)
+        self.assertEqual(len(sub), 2)
+
+    def test_metrics_collection(self):
+        m = balanced_string_with_metrics("QQQW")
+        self.assertEqual(m["length"], 4)
+        self.assertEqual(m["target_per_char"], 1)
+        self.assertEqual(m["min_replace_length"], 2)
+        self.assertFalse(m["already_balanced"])
+        self.assertIn("elapsed_us", m)
+
+    def test_validation_errors(self):
+        with self.assertRaises(TypeError):
+            balanced_string_min_length(1234)  # type: ignore
+        with self.assertRaises(ValueError):
+            balanced_string_min_length("")
+        with self.assertRaises(ValueError):
+            balanced_string_min_length("QWE")
+        with self.assertRaises(ValueError):
+            balanced_string_min_length("QWEX")
+
+    def test_visualizer_and_benchmark(self):
+        vis = visualize_balanced_window("QQQW")
+        self.assertIn("BALANCED STRING REPLACEMENT VISUALIZER", vis)
+        self.assertIn("Balanced:", vis)
+
+        bench = benchmark_balanced_string_algorithms([40], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Window (µs)", tbl)
