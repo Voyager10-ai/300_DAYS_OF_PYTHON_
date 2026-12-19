@@ -195,3 +195,97 @@ def balanced_string_brute_force(s: str) -> int:
                 best = min(best, j - i + 1)
                 break
     return best
+
+
+
+# ─── 3. ASCII Window Visualizer & Benchmark Suite ────────────────────────────
+
+
+def visualize_balanced_window(s: str) -> str:
+    """
+    Renders an ASCII diagram highlighting the shortest replacement window,
+    character surplus/deficit breakdown, and a concrete balanced output.
+    """
+    target = _validate_balanced_input(s)
+    counts = Counter(s)
+    window = find_optimal_replacement_window(s)
+
+    lines: List[str] = []
+    lines.append("=" * 76)
+    lines.append(f"BALANCED STRING REPLACEMENT VISUALIZER (n = {len(s)}, target = {target}/char)")
+    lines.append("=" * 76)
+
+    freq_line = "  ".join(
+        f"{ch}: {counts.get(ch, 0)} (Δ={counts.get(ch, 0) - target:+d})"
+        for ch in VALID_CHARS
+    )
+    lines.append(f"Frequencies: {freq_line}")
+    lines.append("-" * 76)
+
+    if window is None:
+        lines.append(f"String:  {s}")
+        lines.append("STATUS: Already balanced! Minimum replacement length = 0.")
+    else:
+        left, right, sub = window
+        balanced = construct_balanced_string(s)
+        marker = " " * left + "^" * (right - left + 1)
+        lines.append(f"Original: {s}")
+        lines.append(f"Window:   {marker}  (indices [{left}..{right}], len={len(sub)}, sub='{sub}')")
+        lines.append(f"Balanced: {balanced}")
+        lines.append(f"RESULT: Replace substring of minimum length {len(sub)}.")
+
+    lines.append("=" * 76)
+    return "\n".join(lines)
+
+
+def benchmark_balanced_string_algorithms(
+    sizes: Optional[List[int]] = None,
+    iterations: int = 50,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks O(n) sliding window against O(n^2) brute-force baseline.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [40, 120, 400, 1_000]
+
+    results: List[Dict[str, Any]] = []
+    for n in sizes:
+        s = "".join(random.choice(VALID_CHARS) for _ in range(n))
+
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            balanced_string_min_length(s)
+        win_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        brute_iters = max(1, iterations // 5)
+        t0 = time.perf_counter()
+        for _ in range(brute_iters):
+            balanced_string_brute_force(s)
+        brute_us = ((time.perf_counter() - t0) / brute_iters) * 1_000_000
+
+        results.append({
+            "length": n,
+            "window_us": round(win_us, 2),
+            "brute_us": round(brute_us, 2),
+            "speedup": round(brute_us / max(win_us, 1e-6), 1),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+    lines.append(f"| {'Length (n)':^10} | {'Window (µs)':^16} | {'Brute Force (µs)':^16} | {'Speedup':^11} |")
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['length']:>10,d} | {r['window_us']:>16.2f} | "
+            f"{r['brute_us']:>16.2f} | {r['speedup']:>10.1f}x |"
+        )
+    lines.append("+" + "-" * 12 + "+" + "-" * 18 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+    return "\n".join(lines)
