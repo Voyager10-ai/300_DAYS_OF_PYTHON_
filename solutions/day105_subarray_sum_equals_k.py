@@ -182,3 +182,113 @@ def longest_subarray_with_sum_k(nums: List[int], k: int) -> int:
             first_seen[current_sum] = idx
 
     return max_len
+
+
+
+# ─── 3. ASCII Prefix-Sum Trace Visualizer & Benchmark Suite ──────────────────
+
+
+def visualize_prefix_sum_trace(nums: List[int], k: int) -> str:
+    """
+    Renders an ASCII table tracing running prefix sums, target lookups, and matches.
+
+    Args:
+        nums: List of integers.
+        k: Target subarray sum.
+
+    Returns:
+        Formatted multi-line ASCII trace string.
+    """
+    _validate_inputs(nums, k)
+    lines: List[str] = []
+    lines.append("=" * 78)
+    lines.append(f"SUBARRAY SUM EQUALS K TRACE (Target k = {k}, Size = {len(nums)})")
+    lines.append(f"Array: {nums}")
+    lines.append("=" * 78)
+
+    header = f"{'Idx':<4} | {'Val':<6} | {'Prefix':<8} | {'Need(P-k)':<10} | {'Hits':<5} | {'Total':<6} | {'Matched Subarrays'}"
+    lines.append(header)
+    lines.append("-" * 78)
+
+    prefix_indices: Dict[int, List[int]] = defaultdict(list)
+    prefix_indices[0].append(-1)
+    current_sum = 0
+    total_hits = 0
+
+    for idx, num in enumerate(nums):
+        current_sum += num
+        target = current_sum - k
+        prev_list = prefix_indices.get(target, [])
+        hits = len(prev_list)
+        total_hits += hits
+
+        if hits:
+            slices = [f"[{p + 1}..{idx}]={nums[p + 1:idx + 1]}" for p in prev_list]
+            match_str = ", ".join(slices)
+        else:
+            match_str = "-"
+
+        lines.append(
+            f"{idx:<4d} | {num:<6d} | {current_sum:<8d} | {target:<10d} | "
+            f"{hits:<5d} | {total_hits:<6d} | {match_str}"
+        )
+        prefix_indices[current_sum].append(idx)
+
+    lines.append("-" * 78)
+    lines.append(f"RESULT: {total_hits} contiguous subarray(s) sum to {k}.")
+    lines.append("=" * 78)
+    return "\n".join(lines)
+
+
+def benchmark_subarray_sum_algorithms(
+    sizes: Optional[List[int]] = None,
+    iterations: int = 50,
+) -> List[Dict[str, Any]]:
+    """
+    Benchmarks O(n) prefix-sum hash map against O(n^2) brute-force baseline.
+    """
+    import random
+
+    if sizes is None:
+        sizes = [50, 200, 500, 1_000]
+
+    results: List[Dict[str, Any]] = []
+    for n in sizes:
+        nums = [random.randint(-10, 10) for _ in range(n)]
+        k = 5
+
+        t0 = time.perf_counter()
+        for _ in range(iterations):
+            subarray_sum_equals_k(nums, k)
+        hash_us = ((time.perf_counter() - t0) / iterations) * 1_000_000
+
+        brute_iters = max(1, iterations // 5)
+        t0 = time.perf_counter()
+        for _ in range(brute_iters):
+            subarray_sum_brute_force(nums, k)
+        brute_us = ((time.perf_counter() - t0) / brute_iters) * 1_000_000
+
+        results.append({
+            "size": n,
+            "hash_map_us": round(hash_us, 2),
+            "brute_force_us": round(brute_us, 2),
+            "speedup": round(brute_us / max(hash_us, 1e-6), 1),
+        })
+
+    return results
+
+
+def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
+    """Formats benchmark results into an ASCII table."""
+    lines: List[str] = []
+    lines.append("+" + "-" * 10 + "+" + "-" * 17 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+    lines.append(f"| {'Size (n)':^8} | {'Hash Map (µs)':^15} | {'Brute Force (µs)':^16} | {'Speedup':^11} |")
+    lines.append("+" + "-" * 10 + "+" + "-" * 17 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+
+    for r in results:
+        lines.append(
+            f"| {r['size']:>8,d} | {r['hash_map_us']:>15.2f} | "
+            f"{r['brute_force_us']:>16.2f} | {r['speedup']:>10.1f}x |"
+        )
+    lines.append("+" + "-" * 10 + "+" + "-" * 17 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
+    return "\n".join(lines)
