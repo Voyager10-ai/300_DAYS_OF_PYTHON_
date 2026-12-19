@@ -292,3 +292,78 @@ def format_benchmark_table(results: List[Dict[str, Any]]) -> str:
         )
     lines.append("+" + "-" * 10 + "+" + "-" * 17 + "+" + "-" * 18 + "+" + "-" * 13 + "+")
     return "\n".join(lines)
+
+
+
+# ─── 4. Unit Test Suite (Embedded) ───────────────────────────────────────────
+
+
+class TestSubarraySumEqualsK(unittest.TestCase):
+    """Comprehensive test suite for Subarray Sum Equals K."""
+
+    def test_leetcode_examples(self):
+        sol = Solution()
+        self.assertEqual(sol.subarraySum([1, 1, 1], 2), 2)
+        self.assertEqual(sol.subarraySum([1, 2, 3], 3), 2)
+
+    def test_negatives_and_zeros(self):
+        self.assertEqual(subarray_sum_equals_k([0, 0, 0], 0), 6)
+        self.assertEqual(subarray_sum_equals_k([1, -1, 0], 0), 3)
+        self.assertEqual(subarray_sum_equals_k([3, 4, 7, 2, -3, 1, 4, 2], 7), 4)
+        self.assertEqual(subarray_sum_equals_k([-1, -1, 1], 0), 1)
+
+    def test_hash_map_matches_brute_force(self):
+        cases = [
+            ([1, 1, 1], 2),
+            ([1, 2, 3], 3),
+            ([0, 0, 0, 0], 0),
+            ([3, 4, 7, 2, -3, 1, 4, 2], 7),
+            ([], 0),
+            ([5], 5),
+            ([5], 3),
+            ([-5, 5, -5, 5], 0),
+        ]
+        for nums, k in cases:
+            self.assertEqual(
+                subarray_sum_equals_k(nums, k),
+                subarray_sum_brute_force(nums, k),
+                f"Mismatch for nums={nums}, k={k}",
+            )
+
+    def test_extract_all_subarrays(self):
+        found = find_all_subarrays_with_sum_k([1, 2, 3], 3)
+        self.assertEqual(len(found), 2)
+        for start, end, sub in found:
+            self.assertEqual(sum(sub), 3)
+            self.assertEqual(end - start + 1, len(sub))
+
+    def test_longest_subarray(self):
+        self.assertEqual(longest_subarray_with_sum_k([1, -1, 5, -2, 3], 3), 4)
+        self.assertEqual(longest_subarray_with_sum_k([-2, -1, 2, 1], 1), 2)
+        self.assertEqual(longest_subarray_with_sum_k([1, 2, 3], 100), 0)
+
+    def test_metrics_collection(self):
+        m = subarray_sum_with_metrics([3, 4, 7, 2, -3, 1, 4, 2], 7)
+        self.assertEqual(m["count"], 4)
+        self.assertEqual(m["array_size"], 8)
+        self.assertEqual(m["target_k"], 7)
+        self.assertIn("elapsed_us", m)
+
+    def test_validation_errors(self):
+        with self.assertRaises(TypeError):
+            subarray_sum_equals_k("invalid", 3)  # type: ignore
+        with self.assertRaises(TypeError):
+            subarray_sum_equals_k([1, 2, 3], "3")  # type: ignore
+        with self.assertRaises(TypeError):
+            subarray_sum_equals_k([1, "2", 3], 3)  # type: ignore
+        with self.assertRaises(TypeError):
+            subarray_sum_equals_k([1, True, 3], 3)  # type: ignore
+
+    def test_visualizer_and_benchmark(self):
+        trace = visualize_prefix_sum_trace([1, 1, 1], 2)
+        self.assertIn("SUBARRAY SUM EQUALS K TRACE", trace)
+        self.assertIn("RESULT: 2 contiguous subarray(s) sum to 2.", trace)
+
+        bench = benchmark_subarray_sum_algorithms([30], iterations=5)
+        tbl = format_benchmark_table(bench)
+        self.assertIn("Hash Map (µs)", tbl)
