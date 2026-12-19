@@ -110,3 +110,88 @@ class Solution:
 
     def balancedString(self, s: str) -> int:
         return balanced_string_min_length(s)
+
+
+
+# ─── 2. Window Locator, Replacement Builder & Brute-Force Baseline ───────────
+
+
+def find_optimal_replacement_window(s: str) -> Optional[Tuple[int, int, str]]:
+    """
+    Returns (start, end_inclusive, substring) of a shortest valid replacement window,
+    or None if the string is already balanced.
+    """
+    target = _validate_balanced_input(s)
+    n = len(s)
+    counts = Counter(s)
+
+    if all(counts[ch] == target for ch in VALID_CHARS):
+        return None
+
+    best_len = n + 1
+    best_range: Optional[Tuple[int, int]] = None
+    left = 0
+
+    for right, ch in enumerate(s):
+        counts[ch] -= 1
+        while (
+            left < n
+            and counts["Q"] <= target
+            and counts["W"] <= target
+            and counts["E"] <= target
+            and counts["R"] <= target
+        ):
+            cur_len = right - left + 1
+            if cur_len < best_len:
+                best_len = cur_len
+                best_range = (left, right)
+            counts[s[left]] += 1
+            left += 1
+
+    if best_range is None:
+        return None
+    l_idx, r_idx = best_range
+    return (l_idx, r_idx, s[l_idx:r_idx + 1])
+
+
+def construct_balanced_string(s: str) -> str:
+    """
+    Produces a valid balanced string by replacing one shortest optimal window.
+    """
+    target = _validate_balanced_input(s)
+    window = find_optimal_replacement_window(s)
+    if window is None:
+        return s
+
+    left, right, _ = window
+    outside = s[:left] + s[right + 1:]
+    outside_counts = Counter(outside)
+
+    replacement_chars: List[str] = []
+    for ch in VALID_CHARS:
+        need = target - outside_counts.get(ch, 0)
+        if need > 0:
+            replacement_chars.extend([ch] * need)
+
+    return s[:left] + "".join(replacement_chars) + s[right + 1:]
+
+
+def balanced_string_brute_force(s: str) -> int:
+    """
+    O(n^2) brute-force baseline checking all candidate replacement windows.
+    """
+    target = _validate_balanced_input(s)
+    n = len(s)
+    total = Counter(s)
+    if all(total[ch] == target for ch in VALID_CHARS):
+        return 0
+
+    best = n
+    for i in range(n):
+        outside = dict(total)
+        for j in range(i, n):
+            outside[s[j]] -= 1
+            if all(outside.get(ch, 0) <= target for ch in VALID_CHARS):
+                best = min(best, j - i + 1)
+                break
+    return best
