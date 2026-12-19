@@ -367,3 +367,35 @@ class TestSubarraySumEqualsK(unittest.TestCase):
         bench = benchmark_subarray_sum_algorithms([30], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Hash Map (µs)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 105."""
+    nums = [3, 4, 7, 2, -3, 1, 4, 2]
+    k = 7
+
+    print("\n" + "=" * 78)
+    print("DAY 105: SUBARRAY SUM EQUALS K (LEETCODE 560 & 325)")
+    print("=" * 78)
+
+    print("\n[1] Prefix-Sum Trace:")
+    print(visualize_prefix_sum_trace(nums, k))
+
+    print("\n[2] All Matching Subarrays & Longest Length:")
+    matches = find_all_subarrays_with_sum_k(nums, k)
+    for start, end, sub in matches:
+        print(f"    [{start}..{end}] -> {sub} (sum = {sum(sub)})")
+    print(f"    Longest subarray length summing to {k}: {longest_subarray_with_sum_k(nums, k)}")
+
+    print("\n[3] Execution Performance Benchmark:")
+    bench_results = benchmark_subarray_sum_algorithms([50, 200, 500, 1_000], iterations=40)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

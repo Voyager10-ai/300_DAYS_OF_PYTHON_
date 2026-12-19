@@ -2175,6 +2175,26 @@ import java.util.*;
 //     }
 // }
 
+// Java Subarray Sum Equals K Practice (Day 105)
+// class SubarraySumEqualsKPractice {
+//     // Prefix Sum + HashMap: O(n) time, O(n) space
+//     public static int subarraySum(int[] nums, int k) {
+//         java.util.Map<Integer, Integer> map = new java.util.HashMap<>();
+//         map.put(0, 1);
+//         int sum = 0, count = 0;
+//         for (int num : nums) {
+//             sum += num;
+//             count += map.getOrDefault(sum - k, 0);
+//             map.put(sum, map.getOrDefault(sum, 0) + 1);
+//         }
+//         return count;
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(subarraySum(new int[]{1, 1, 1}, 2)); // 2
+//         System.out.println(subarraySum(new int[]{3, 4, 7, 2, -3, 1, 4, 2}, 7)); // 4
+//     }
+// }
+
 public class main{
 
 
