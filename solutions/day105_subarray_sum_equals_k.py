@@ -106,3 +106,79 @@ class Solution:
 
     def subarraySum(self, nums: List[int], k: int) -> int:
         return subarray_sum_equals_k(nums, k)
+
+
+
+# ─── 2. Brute-Force Baseline, Subarray Extractor & Longest Subarray ──────────
+
+
+def subarray_sum_brute_force(nums: List[int], k: int) -> int:
+    """
+    Counts subarrays summing to k using nested loops in O(n^2) time, O(1) space.
+    Useful as a ground-truth reference baseline for testing and benchmarking.
+    """
+    _validate_inputs(nums, k)
+    n = len(nums)
+    count = 0
+    for i in range(n):
+        running = 0
+        for j in range(i, n):
+            running += nums[j]
+            if running == k:
+                count += 1
+    return count
+
+
+def find_all_subarrays_with_sum_k(nums: List[int], k: int) -> List[Tuple[int, int, List[int]]]:
+    """
+    Returns all contiguous subarrays summing to k as (start_idx, end_idx, slice).
+
+    Args:
+        nums: List of integers.
+        k: Target sum.
+
+    Returns:
+        List of tuples (start, end_inclusive, subarray_values).
+    """
+    _validate_inputs(nums, k)
+    results: List[Tuple[int, int, List[int]]] = []
+    prefix_indices: Dict[int, List[int]] = defaultdict(list)
+    prefix_indices[0].append(-1)
+
+    current_sum = 0
+    for idx, num in enumerate(nums):
+        current_sum += num
+        target = current_sum - k
+        if target in prefix_indices:
+            for start_prev in prefix_indices[target]:
+                start = start_prev + 1
+                results.append((start, idx, nums[start:idx + 1]))
+        prefix_indices[current_sum].append(idx)
+
+    return results
+
+
+def longest_subarray_with_sum_k(nums: List[int], k: int) -> int:
+    """
+    Finds the length of the longest contiguous subarray summing to k (LeetCode 325).
+
+    Stores only the EARLIEST index where each prefix sum occurs.
+    Time Complexity: O(n)
+    Space Complexity: O(n)
+    """
+    _validate_inputs(nums, k)
+    first_seen: Dict[int, int] = {0: -1}
+    current_sum = 0
+    max_len = 0
+
+    for idx, num in enumerate(nums):
+        current_sum += num
+        target = current_sum - k
+        if target in first_seen:
+            length = idx - first_seen[target]
+            if length > max_len:
+                max_len = length
+        if current_sum not in first_seen:
+            first_seen[current_sum] = idx
+
+    return max_len
