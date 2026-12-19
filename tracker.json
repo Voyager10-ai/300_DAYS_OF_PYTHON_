@@ -1,6 +1,6 @@
 {
     "total_problems": 282,
-    "current_day": 105,
+    "current_day": 106,
     "problems": [
         {
             "day": 1,
@@ -530,7 +530,7 @@
         {
             "day": 106,
             "title": "Replace the Substring for Balanced String",
-            "status": "pending"
+            "status": "done"
         },
         {
             "day": 107,

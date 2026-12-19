@@ -366,3 +366,28 @@ class TestBalancedString(unittest.TestCase):
         bench = benchmark_balanced_string_algorithms([40], iterations=5)
         tbl = format_benchmark_table(bench)
         self.assertIn("Window (µs)", tbl)
+
+
+
+# ─── 5. Demonstration CLI Runner ──────────────────────────────────────────────
+
+
+def main() -> None:
+    """Demonstration CLI entrypoint for Day 106."""
+    samples = ["QWER", "QQWE", "QQQW", "WQWRQQQW"]
+
+    print("\n" + "=" * 76)
+    print("DAY 106: REPLACE THE SUBSTRING FOR BALANCED STRING (LEETCODE 1234)")
+    print("=" * 76)
+
+    for s in samples:
+        print("\n" + visualize_balanced_window(s))
+
+    print("\n[Execution Performance Benchmark]")
+    bench_results = benchmark_balanced_string_algorithms([40, 120, 400, 1_000], iterations=40)
+    print(format_benchmark_table(bench_results))
+    print("\nDone.")
+
+
+if __name__ == "__main__":
+    main()

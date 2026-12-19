@@ -2195,6 +2195,30 @@ import java.util.*;
 //     }
 // }
 
+// Java Replace the Substring for Balanced String Practice (Day 106)
+// class BalancedStringPractice {
+//     // Sliding Window: O(n) time, O(1) space
+//     public static int balancedString(String s) {
+//         int[] count = new int[128];
+//         int n = s.length(), k = n / 4;
+//         for (char c : s.toCharArray()) count[c]++;
+//         if (count['Q'] == k && count['W'] == k && count['E'] == k && count['R'] == k) return 0;
+//         int best = n, left = 0;
+//         for (int right = 0; right < n; right++) {
+//             count[s.charAt(right)]--;
+//             while (left < n && count['Q'] <= k && count['W'] <= k && count['E'] <= k && count['R'] <= k) {
+//                 best = Math.min(best, right - left + 1);
+//                 count[s.charAt(left++)]++;
+//             }
+//         }
+//         return best;
+//     }
+//     public static void main(String[] args) {
+//         System.out.println(balancedString("QQWE")); // 1
+//         System.out.println(balancedString("QQQW")); // 2
+//     }
+// }
+
 public class main{
 
 
